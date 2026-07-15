@@ -80,6 +80,7 @@ import { setLocale } from "@/lib/i18n/client";
 import { useBranding } from "@/components/providers/branding-provider";
 import { analyticsAuth, analyticsSettings, analyticsExternal } from "@/lib/analytics";
 import { isChromeBrowser, isFirefoxBrowser } from "@/lib/utils";
+import { withBasePath } from "@/lib/base-path";
 
 const FIREFOX_ADDON_URL = "https://addons.mozilla.org/firefox/downloads/file/4675190/prompts_chat-1.4.1.xpi";
 
@@ -266,7 +267,7 @@ export function Header({ authProvider = "credentials", allowRegistration = true 
                     </Link>
                   )}
                   {!branding.useCloneBranding && (
-                    <a 
+                    <Link
                       href="/kids" 
                       onClick={() => setMobileMenuOpen(false)}
                       className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium hover:bg-accent transition-colors ${kidsFont.className}`}
@@ -275,7 +276,7 @@ export function Header({ authProvider = "credentials", allowRegistration = true 
                       <span className="font-bold bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 bg-clip-text text-transparent">
                         {t("nav.forKids")}
                       </span>
-                    </a>
+                    </Link>
                   )}
                 </div>
               </nav>
@@ -462,12 +463,12 @@ export function Header({ authProvider = "credentials", allowRegistration = true 
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <a href="/kids" className={kidsFont.className}>
+                    <Link href="/kids" className={kidsFont.className}>
                       <MiniPromi className="mr-2 h-4 w-4" />
                       <span className="font-bold bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 bg-clip-text text-transparent">
                         {t("nav.forKids")}
                       </span>
-                    </a>
+                    </Link>
                   </DropdownMenuItem>
                 </>
               )}
@@ -498,7 +499,7 @@ export function Header({ authProvider = "credentials", allowRegistration = true 
 
           {/* For Kids link */}
           {!branding.useCloneBranding && (
-            <a 
+            <Link
               href="/kids" 
               className={`hidden 2xl:flex items-center gap-1 px-2 py-1 rounded-md hover:bg-accent transition-colors ${kidsFont.className}`}
             >
@@ -506,7 +507,7 @@ export function Header({ authProvider = "credentials", allowRegistration = true 
               <span className="text-sm font-bold bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 bg-clip-text text-transparent">
                 {t("nav.forKids")}
               </span>
-            </a>
+            </Link>
           )}
 
           {/* Developers link */}
@@ -640,7 +641,7 @@ export function Header({ authProvider = "credentials", allowRegistration = true 
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => {
                   analyticsAuth.logout();
-                  signOut({ callbackUrl: "/" });
+                  signOut({ callbackUrl: withBasePath("/") });
                 }}>
                   <LogOut className="mr-2 h-4 w-4" />
                   {t("nav.logout")}

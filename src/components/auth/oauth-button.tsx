@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { analyticsAuth } from "@/lib/analytics";
+import { withBasePath } from "@/lib/base-path";
 
 interface OAuthButtonProps {
   provider: string;
@@ -48,7 +49,7 @@ export function OAuthButton({ provider, providerName, iconUrl }: OAuthButtonProp
     setIsLoading(true);
     analyticsAuth.oauthStart(provider);
     try {
-      await signIn(provider, { callbackUrl: "/" });
+      await signIn(provider, { callbackUrl: withBasePath("/") });
     } catch (error) {
       console.error("Sign in error:", error);
       setIsLoading(false);
@@ -67,7 +68,7 @@ export function OAuthButton({ provider, providerName, iconUrl }: OAuthButtonProp
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
       ) : iconUrl && !imgError ? (
         /* eslint-disable-next-line @next/next/no-img-element */
-        <img src={iconUrl} alt={providerName} className="mr-2 h-4 w-4 object-contain" onError={() => setImgError(true)} />
+        <img src={withBasePath(iconUrl)} alt={providerName} className="mr-2 h-4 w-4 object-contain" onError={() => setImgError(true)} />
       ) : providerIcons[provider] ? (
         <span className="mr-2">{providerIcons[provider]}</span>
       ) : (

@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { RunPromptButton } from "@/components/prompts/run-prompt-button";
+import { withBasePath } from "@/lib/base-path";
 
 interface TreeNode {
   name: string;
@@ -591,7 +592,7 @@ function EmbedContent() {
               style={{ color: isDark ? "#a3a3a3" : "#64748b" }}
             >
               <img 
-                src={isDark ? "/logo-dark.svg" : "/logo.svg"} 
+                src={withBasePath(isDark ? "/logo-dark.svg" : "/logo.svg")}
                 alt="prompts.chat" 
                 className="w-3.5 h-3.5"
               />

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useBranding } from "@/components/providers/branding-provider";
 import { notFound } from "next/navigation";
+import { withBasePath } from "@/lib/base-path";
 
 // Promi logo SVG component for light backgrounds
 function PromiLogo({ className }: { className?: string }) {
@@ -197,11 +198,11 @@ export default function BrandAssetsPage() {
               title={t("logo")}
               description={t("forLightBackgrounds")}
               bgClass="bg-gray-100"
-              downloadUrl="/logo.svg"
+              downloadUrl={withBasePath("/logo.svg")}
               filename="prompts-chat-logo.svg"
             >
               <Image
-                src="/logo.svg"
+                src={withBasePath("/logo.svg")}
                 alt="prompts.chat logo"
                 width={80}
                 height={80}
@@ -214,11 +215,11 @@ export default function BrandAssetsPage() {
               title={t("logo")}
               description={t("forDarkBackgrounds")}
               bgClass="bg-gray-900"
-              downloadUrl="/logo-dark.svg"
+              downloadUrl={withBasePath("/logo-dark.svg")}
               filename="prompts-chat-logo-dark.svg"
             >
               <Image
-                src="/logo-dark.svg"
+                src={withBasePath("/logo-dark.svg")}
                 alt="prompts.chat logo dark"
                 width={80}
                 height={80}
@@ -231,12 +232,12 @@ export default function BrandAssetsPage() {
               title={t("logoWithName")}
               description={t("forLightBackgrounds")}
               bgClass="bg-gray-100"
-              downloadUrl="/logo.svg"
+              downloadUrl={withBasePath("/logo.svg")}
               filename="prompts-chat-logo.svg"
             >
               <div className="flex items-center gap-3">
                 <Image
-                  src="/logo.svg"
+                  src={withBasePath("/logo.svg")}
                   alt="prompts.chat logo"
                   width={48}
                   height={48}
@@ -251,12 +252,12 @@ export default function BrandAssetsPage() {
               title={t("logoWithName")}
               description={t("forDarkBackgrounds")}
               bgClass="bg-gray-900"
-              downloadUrl="/logo-dark.svg"
+              downloadUrl={withBasePath("/logo-dark.svg")}
               filename="prompts-chat-logo-dark.svg"
             >
               <div className="flex items-center gap-3">
                 <Image
-                  src="/logo-dark.svg"
+                  src={withBasePath("/logo-dark.svg")}
                   alt="prompts.chat logo dark"
                   width={48}
                   height={48}
@@ -278,7 +279,7 @@ export default function BrandAssetsPage() {
               title="Promi"
               description={t("forLightBackgrounds")}
               bgClass="bg-gray-100"
-              downloadUrl="/promi.svg"
+              downloadUrl={withBasePath("/promi.svg")}
               filename="promi.svg"
             >
               <PromiLogo className="h-20 w-auto" />
@@ -289,7 +290,7 @@ export default function BrandAssetsPage() {
               title="Promi"
               description={t("forDarkBackgrounds")}
               bgClass="bg-gray-900"
-              downloadUrl="/promi-dark.svg"
+              downloadUrl={withBasePath("/promi-dark.svg")}
               filename="promi-dark.svg"
             >
               <PromiLogoDark className="h-20 w-auto" />
@@ -306,11 +307,11 @@ export default function BrandAssetsPage() {
               title={t("logo")}
               description="Animated"
               bgClass="bg-gray-100"
-              downloadUrl="/logo-animated.svg"
+              downloadUrl={withBasePath("/logo-animated.svg")}
               filename="logo-animated.svg"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo-animated.svg" alt="Logo animated" className="h-20 w-auto" />
+              <img src={withBasePath("/logo-animated.svg")} alt="Logo animated" className="h-20 w-auto" />
             </AssetCard>
 
             {/* Promi animated */}
@@ -318,11 +319,11 @@ export default function BrandAssetsPage() {
               title="Promi"
               description="Animated"
               bgClass="bg-gradient-to-br from-gray-100 to-gray-200"
-              downloadUrl="/promi-animated.svg"
+              downloadUrl={withBasePath("/promi-animated.svg")}
               filename="promi-animated.svg"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/promi-animated.svg" alt="Promi animated" className="h-20 w-auto" />
+              <img src={withBasePath("/promi-animated.svg")} alt="Promi animated" className="h-20 w-auto" />
             </AssetCard>
           </div>
         </section>

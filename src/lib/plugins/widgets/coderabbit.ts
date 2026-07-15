@@ -1,4 +1,5 @@
 import type { WidgetPlugin } from "./types";
+import { withBasePath } from "@/lib/base-path";
 
 export const coderabbitWidget: WidgetPlugin = {
   id: "coderabbit",
@@ -40,8 +41,8 @@ Provide your review in a clear, actionable format with specific line references 
       type: "TEXT",
       sponsor: {
         name: "CodeRabbit",
-        logo: "/sponsors/coderabbit.svg",
-        logoDark: "/sponsors/coderabbit-dark.svg",
+        logo: withBasePath("/sponsors/coderabbit.svg"),
+        logoDark: withBasePath("/sponsors/coderabbit-dark.svg"),
         url: "https://coderabbit.link/fatih",
       },
       tags: ["Code Review", "Development", "Security"],

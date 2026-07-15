@@ -1,4 +1,5 @@
 import type { WidgetPlugin } from "./types";
+import { withBasePath } from "@/lib/base-path";
 
 export const commandcodeWidget: WidgetPlugin = {
   id: "commandcode",
@@ -27,8 +28,8 @@ npx taste pull username/project-name`,
       type: "TEXT",
       sponsor: {
         name: "CommandCode",
-        logo: "/sponsors/commandcode.svg",
-        logoDark: "/sponsors/commandcode-dark.svg",
+        logo: withBasePath("/sponsors/commandcode.svg"),
+        logoDark: withBasePath("/sponsors/commandcode-dark.svg"),
         url: "https://commandcode.ai",
       },
       tags: ["Coding Agents", "Developer Tools", "AI Agents"],

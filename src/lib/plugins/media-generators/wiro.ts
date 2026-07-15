@@ -19,6 +19,7 @@ import type {
   WebSocketCallbacks,
   GenerationStatusKey,
 } from "./types";
+import { withBasePath } from "@/lib/base-path";
 
 const WIRO_API_BASE = "https://api.wiro.ai/v1";
 const WIRO_SOCKET_URL = "wss://socket.wiro.ai/v1";
@@ -129,8 +130,8 @@ const wiroWebSocketHandler: WebSocketHandler = {
 export const wiroGeneratorPlugin: MediaGeneratorPlugin = {
   id: "wiro",
   name: "Wiro.ai",
-  logo: "/sponsors/wiro.png",
-  logoDark: "/sponsors/wiro.png",
+  logo: withBasePath("/sponsors/wiro.png"),
+  logoDark: withBasePath("/sponsors/wiro.png"),
 
   isConfigured: () => {
     return !!(

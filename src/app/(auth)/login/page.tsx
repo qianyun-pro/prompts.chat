@@ -31,7 +31,7 @@ export default async function LoginPage() {
         <div className="border rounded-lg p-4">
           <AuthContent providers={providers} mode="login" useCloneBranding={useCloneBranding} providerDisplayNames={displayNames} providerLogos={logos} />
         </div>
-        {hasCredentials && (
+        {hasCredentials && config.auth.allowRegistration && (
           <p className="text-center text-xs text-muted-foreground">
             {t("noAccount")}{" "}
             <Link href="/register" className="text-foreground hover:underline">{t("register")}</Link>

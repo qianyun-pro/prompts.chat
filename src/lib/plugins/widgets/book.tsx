@@ -3,6 +3,7 @@ import Image from "next/image";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { WidgetPlugin } from "./types";
+import { withBasePath } from "@/lib/base-path";
 
 function BookWidget() {
   const BOOK_WIDTH = 180;
@@ -68,7 +69,7 @@ function BookWidget() {
             {/* FRONT: Book Cover */}
             <div className="absolute inset-0 rounded-sm shadow-xl overflow-hidden group-hover:shadow-2xl transition-shadow duration-300">
               <Image
-                src="/book-cover.jpg"
+                src={withBasePath("/book-cover.jpg")}
                 alt="The Interactive Book of Prompting"
                 fill
                 className="object-cover"

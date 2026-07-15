@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { NextIntlClientProvider, AbstractIntlMessages } from "next-intl";
 import { ThemeStyles } from "./theme-styles";
 import { BrandingProvider } from "./branding-provider";
+import { APP_BASE_PATH } from "@/lib/base-path";
 
 interface ThemeConfig {
   radius: "none" | "sm" | "md" | "lg";
@@ -33,7 +34,7 @@ interface ProvidersProps {
 
 export function Providers({ children, locale, messages, theme, branding }: ProvidersProps) {
   return (
-    <SessionProvider>
+    <SessionProvider basePath={`${APP_BASE_PATH}/api/auth`}>
       <NextIntlClientProvider locale={locale} messages={messages}>
         <ThemeProvider
           attribute="class"

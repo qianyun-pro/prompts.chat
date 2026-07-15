@@ -1,4 +1,5 @@
 import { MetadataRoute } from "next";
+import { withBasePath } from "@/lib/base-path";
 
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = process.env.NEXTAUTH_URL || "https://prompts.chat";
@@ -7,16 +8,16 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        allow: withBasePath("/"),
         disallow: [
-          "/api/",
-          "/admin/",
-          "/settings/",
-          "/login",
-          "/register",
+          withBasePath("/api/"),
+          withBasePath("/admin/"),
+          withBasePath("/settings/"),
+          withBasePath("/login"),
+          withBasePath("/register"),
         ],
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${baseUrl}${withBasePath("/sitemap.xml")}`,
   };
 }

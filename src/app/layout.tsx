@@ -13,6 +13,7 @@ import { AnnouncementBanner } from "@/components/layout/announcement-banner";
 import { LocaleDetector } from "@/components/providers/locale-detector";
 import { getConfig } from "@/lib/config";
 import { isRtlLocale } from "@/lib/i18n/config";
+import { withBasePath } from "@/lib/base-path";
 import "./globals.css";
 
 const inter = Inter({
@@ -62,14 +63,14 @@ export const metadata: Metadata = {
   publisher: "prompts.chat",
   icons: {
     icon: [
-      { url: "/favicon/favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
-      { url: "/favicon/favicon.ico", sizes: "48x48" },
+      { url: withBasePath("/favicon/favicon.svg"), type: "image/svg+xml" },
+      { url: withBasePath("/favicon/favicon-96x96.png"), sizes: "96x96", type: "image/png" },
+      { url: withBasePath("/favicon/favicon.ico"), sizes: "48x48" },
     ],
-    apple: "/favicon/apple-touch-icon.png",
-    shortcut: "/favicon/favicon.svg",
+    apple: withBasePath("/favicon/apple-touch-icon.png"),
+    shortcut: withBasePath("/favicon/favicon.svg"),
   },
-  manifest: "/favicon/site.webmanifest",
+  manifest: withBasePath("/manifest.webmanifest"),
   other: {
     "apple-mobile-web-app-title": "prompts.chat",
   },
@@ -82,7 +83,7 @@ export const metadata: Metadata = {
       "Discover, collect, and share the best AI prompts for ChatGPT, Claude, Gemini, and more. Join the largest community of AI prompt engineers.",
     images: [
       {
-        url: "/og.png",
+        url: withBasePath("/og.png"),
         width: 1200,
         height: 630,
         alt: "prompts.chat - AI Prompts Community",
@@ -94,7 +95,7 @@ export const metadata: Metadata = {
     title: "prompts.chat - AI Prompts Community",
     description:
       "Discover, collect, and share the best AI prompts for ChatGPT, Claude, Gemini, and more.",
-    images: ["/og.png"],
+    images: [withBasePath("/og.png")],
     creator: "@promptschat",
   },
   robots: {

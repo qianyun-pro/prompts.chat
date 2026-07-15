@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { isUniqueConstraintViolation } from "@/lib/db-errors";
 import { getConfig } from "@/lib/config";
 import { initializePlugins, getAuthPlugin } from "@/lib/plugins";
+import { withBasePath } from "@/lib/base-path";
 import type { Adapter, AdapterUser } from "next-auth/adapters";
 
 // Initialize plugins before use
@@ -140,15 +141,16 @@ async function buildAuthConfig() {
   }
 
   return {
+    basePath: withBasePath("/api/auth"),
     adapter: CustomPrismaAdapter(),
     providers: authProviders,
     session: {
       strategy: "jwt" as const,
     },
     pages: {
-      signIn: "/login",
-      signUp: "/register",
-      error: "/login",
+      signIn: withBasePath("/login"),
+      signUp: withBasePath("/register"),
+      error: withBasePath("/login"),
     },
     callbacks: {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

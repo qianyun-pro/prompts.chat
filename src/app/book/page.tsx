@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { PixelRobot } from "@/components/kids/elements/pixel-art";
 import { getTranslations, getLocale } from "next-intl/server";
 import { ContinueReadingButton } from "@/components/book/continue-reading";
+import { withBasePath } from "@/lib/base-path";
 
 const kidsFont = Schoolbell({
   subsets: ["latin"],
@@ -140,7 +141,7 @@ export default async function BookHomePage() {
       <div className="mb-10">
         <div className="relative aspect-video rounded-lg overflow-hidden shadow-2xl">
           <Image
-            src="/book-cover-photo.jpg"
+            src={withBasePath("/book-cover-photo.jpg")}
             alt={t("title")}
             fill
             className="object-cover"
@@ -246,11 +247,11 @@ export default async function BookHomePage() {
               {t("kidsSection.description")}
             </p>
             <Button asChild className="bg-green-500 hover:bg-green-600 text-white">
-              <a href="/kids">
+              <Link href="/kids">
                 <Gamepad2 className="mr-2 h-4 w-4" />
                 {t("kidsSection.startPlaying")}
                 <ArrowRight className="ml-2 h-4 w-4" />
-              </a>
+              </Link>
             </Button>
           </div>
         </div>

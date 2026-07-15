@@ -21,6 +21,7 @@ import type {
   GenerationStatusKey,
   PollStatusResult,
 } from "./types";
+import { withBasePath } from "@/lib/base-path";
 
 const FAL_QUEUE_BASE = "https://queue.fal.run";
 
@@ -217,8 +218,8 @@ const falWebSocketHandler: WebSocketHandler = {
 export const falGeneratorPlugin: MediaGeneratorPlugin = {
   id: "fal",
   name: "Fal.ai",
-  logo: "/sponsors/fal.svg",
-  logoDark: "/sponsors/fal-dark.svg",
+  logo: withBasePath("/sponsors/fal.svg"),
+  logoDark: withBasePath("/sponsors/fal-dark.svg"),
 
   isConfigured: () => {
     return !!(

@@ -1,3 +1,5 @@
+import { withBasePath } from "@/lib/base-path";
+
 export interface BrandingConfig {
   name: string;
   logo: string;
@@ -98,6 +100,9 @@ let cachedConfig: PromptsConfig | null = null;
  */
 function applyEnvOverrides(config: PromptsConfig): PromptsConfig {
   const env = process.env;
+  const logo = env.PCHAT_LOGO || config.branding.logo;
+  const logoDark = env.PCHAT_LOGO_DARK || env.PCHAT_LOGO || config.branding.logoDark;
+  const favicon = env.PCHAT_FAVICON || config.branding.favicon;
   
   // Helper functions
   const envBool = (key: string, fallback: boolean): boolean => {
@@ -116,9 +121,9 @@ function applyEnvOverrides(config: PromptsConfig): PromptsConfig {
     branding: {
       name: env.PCHAT_NAME || config.branding.name,
       description: env.PCHAT_DESCRIPTION || config.branding.description,
-      logo: env.PCHAT_LOGO || config.branding.logo,
-      logoDark: env.PCHAT_LOGO_DARK || env.PCHAT_LOGO || config.branding.logoDark,
-      favicon: env.PCHAT_FAVICON || config.branding.favicon,
+      logo: withBasePath(logo),
+      logoDark: logoDark ? withBasePath(logoDark) : undefined,
+      favicon: withBasePath(favicon),
       appStoreUrl: config.branding.appStoreUrl,
       chromeExtensionUrl: config.branding.chromeExtensionUrl,
     },
@@ -179,9 +184,9 @@ export async function getConfig(): Promise<PromptsConfig> {
     baseConfig = {
       branding: {
         name: "prompts.chat",
-        logo: "/logo.svg",
-        logoDark: "/logo-dark.svg",
-        favicon: "/favicon.ico",
+        logo: withBasePath("/logo.svg"),
+        logoDark: withBasePath("/logo-dark.svg"),
+        favicon: withBasePath("/favicon.ico"),
         description: "Collect, organize, and share AI prompts",
       },
       theme: {

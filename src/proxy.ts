@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withBasePath, withoutBasePath } from "@/lib/base-path";
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const pathname = withoutBasePath(request.nextUrl.pathname);
 
   // Rewrite .prompt.md and .prompt.yml requests to the raw API route
   if (pathname.startsWith("/prompts/") && (pathname.endsWith(".prompt.md") || pathname.endsWith(".prompt.yml"))) {
     const id = pathname.slice("/prompts/".length);
     const url = request.nextUrl.clone();
-    url.pathname = `/api/prompts/${id}/raw`;
+    url.pathname = withBasePath(`/api/prompts/${id}/raw`);
     return NextResponse.rewrite(url);
   }
 

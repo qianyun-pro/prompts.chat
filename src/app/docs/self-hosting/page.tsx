@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { withBasePath } from "@/lib/base-path";
 
 export const metadata = {
   title: "Self-Hosting Guide - prompts.chat",
@@ -147,14 +148,14 @@ export default async function SelfHostingPage() {
                   className="inline-flex"
                 >
                   <Image
-                    src="/sponsors/neon.svg"
+                    src={withBasePath("/sponsors/neon.svg")}
                     alt="Neon"
                     width={250}
                     height={72}
                     className="h-10 w-auto dark:hidden"
                   />
                   <Image
-                    src="/sponsors/neon-dark.svg"
+                    src={withBasePath("/sponsors/neon-dark.svg")}
                     alt="Neon"
                     width={250}
                     height={72}

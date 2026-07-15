@@ -11,6 +11,7 @@ import { CliCommand } from "@/components/layout/cli-command";
 import { ExtensionLink } from "@/components/layout/extension-link";
 import { AnimatedText } from "@/components/layout/animated-text";
 import { SponsorLink, BecomeSponsorLink, BuiltWithLink } from "@/components/layout/sponsor-link";
+import { withBasePath } from "@/lib/base-path";
 
 function getOrdinalSuffix(n: number): string {
   const s = ["th", "st", "nd", "rd"];
@@ -276,8 +277,8 @@ export default async function HomePage() {
                   key={sponsor.name}
                   name={sponsor.name}
                   url={sponsor.url}
-                  logo={sponsor.logo}
-                  darkLogo={sponsor.darkLogo}
+                  logo={withBasePath(sponsor.logo)}
+                  darkLogo={sponsor.darkLogo ? withBasePath(sponsor.darkLogo) : undefined}
                   className={sponsor.className}
                 />
               ))}
@@ -288,7 +289,7 @@ export default async function HomePage() {
                 <span className="inline-flex items-center gap-1.5">
                   <BuiltWithLink href="https://wind.surf/prompts-chat" toolName="Windsurf">
                     <Image
-                      src="/sponsors/windsurf.svg"
+                      src={withBasePath("/sponsors/windsurf.svg")}
                       alt="Windsurf"
                       width={80}
                       height={20}
@@ -298,14 +299,14 @@ export default async function HomePage() {
                   <span>and</span>
                   <BuiltWithLink href="https://devin.ai/?utm_source=prompts.chat" toolName="Devin">
                     <Image
-                      src="/sponsors/devin.svg"
+                      src={withBasePath("/sponsors/devin.svg")}
                       alt="Devin"
                       width={80}
                       height={20}
                       className="h-6 w-auto dark:hidden"
                     />
                     <Image
-                      src="/sponsors/devin-dark.svg"
+                      src={withBasePath("/sponsors/devin-dark.svg")}
                       alt="Devin"
                       width={80}
                       height={20}
@@ -317,14 +318,14 @@ export default async function HomePage() {
                   <span>hosted on</span>
                   <Link href="https://vercel.com/oss" target="_blank" rel="noopener noreferrer" className="inline-flex items-center opacity-60 hover:opacity-100 transition-opacity">
                     <Image
-                      src="/sponsors/vercel-oss.svg"
+                      src={withBasePath("/sponsors/vercel-oss.svg")}
                       alt="Vercel OSS Program"
                       width={240}
                       height={24}
                       className="h-4.5 w-auto dark:hidden"
                     />
                     <Image
-                      src="/sponsors/vercel-oss-dark.svg"
+                      src={withBasePath("/sponsors/vercel-oss-dark.svg")}
                       alt="Vercel OSS Program"
                       width={240}
                       height={24}
@@ -409,7 +410,7 @@ export default async function HomePage() {
                     <div className="relative z-10 flex flex-col gap-3 h-full">
                       <div className="flex items-center gap-3">
                         <Image
-                          src="/sponsors/gdb.jpg"
+                          src={withBasePath("/sponsors/gdb.jpg")}
                           alt="Greg Brockman"
                           width={40}
                           height={40}
@@ -434,7 +435,7 @@ export default async function HomePage() {
                     <div className="relative z-10 flex flex-col gap-3 h-full">
                       <div className="flex items-center gap-3">
                         <Image
-                          src="/sponsors/woj.jpg"
+                          src={withBasePath("/sponsors/woj.jpg")}
                           alt="Wojciech Zaremba"
                           width={40}
                           height={40}
@@ -459,7 +460,7 @@ export default async function HomePage() {
                     <div className="relative z-10 flex flex-col gap-3 h-full">
                       <div className="flex items-center gap-3">
                         <Image
-                          src="/sponsors/clem.png"
+                          src={withBasePath("/sponsors/clem.png")}
                           alt="Clement Delangue"
                           width={40}
                           height={40}
