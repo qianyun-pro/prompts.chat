@@ -301,7 +301,7 @@ export function PromptsManagement({ aiSearchEnabled, promptsWithoutEmbeddings, t
 
   const handleExport = () => {
     // Direct link to public prompts.csv endpoint
-    window.open("/prompts.csv", "_blank");
+    window.open(withBasePath("/prompts.csv"), "_blank");
     toast.success(t("prompts.exportSuccess"));
   };
 

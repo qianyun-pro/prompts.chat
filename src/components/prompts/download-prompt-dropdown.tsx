@@ -37,7 +37,7 @@ export function DownloadPromptDropdown({ promptId, promptSlug, promptType }: Dow
     if (typeof window === "undefined") return "";
     const base = promptSlug ? `${promptId}_${promptSlug}` : promptId;
     const filePrefix = isSkill ? "SKILL" : "prompt";
-    return `${window.location.origin}/prompts/${base}.${filePrefix}.${format}`;
+    return `${window.location.origin}${withBasePath(`/prompts/${base}.${filePrefix}.${format}`)}`;
   };
 
   const handleDownload = async (format: "md" | "yml") => {

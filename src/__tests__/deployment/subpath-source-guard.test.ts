@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { relative, resolve } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const SCOPED_FILES = [
@@ -44,7 +45,7 @@ function componentSourceFiles(directory = resolve(process.cwd(), "src/components
     const path = resolve(directory, entry.name);
 
     if (entry.isDirectory()) return componentSourceFiles(path);
-    if (!/\.tsx?$/.test(entry.name)) return [];
+    if (!/\.[jt]sx?$/.test(entry.name)) return [];
 
     const relativePath = relative(process.cwd(), path).replaceAll("\\", "/");
     return relativePath === "src/components/developers/embed-examples.ts"
@@ -53,7 +54,105 @@ function componentSourceFiles(directory = resolve(process.cwd(), "src/components
   });
 }
 
+function findUnsafeRootApiLiterals(source: string, relativePath: string): string[] {
+  const scriptKind = relativePath.endsWith(".tsx")
+    ? ts.ScriptKind.TSX
+    : relativePath.endsWith(".jsx")
+      ? ts.ScriptKind.JSX
+      : relativePath.endsWith(".js")
+        ? ts.ScriptKind.JS
+        : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(
+    relativePath,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    scriptKind
+  );
+  const sourceLines = source.split(/\r?\n/);
+  const violations: string[] = [];
+
+  function isRootApiLiteral(node: ts.Node): boolean {
+    if (
+      !ts.isStringLiteral(node)
+      && !ts.isNoSubstitutionTemplateLiteral(node)
+      && !ts.isTemplateHead(node)
+    ) {
+      return false;
+    }
+
+    const value = node.text;
+    return value === "/api" || value.startsWith("/api/") || value.startsWith("/api?");
+  }
+
+  function isNestedInSafeCall(node: ts.Node): boolean {
+    for (let parent = node.parent; parent; parent = parent.parent) {
+      if (
+        ts.isCallExpression(parent)
+        && ts.isIdentifier(parent.expression)
+        && (parent.expression.text === "appFetch" || parent.expression.text === "withBasePath")
+      ) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  function visit(node: ts.Node): void {
+    if (isRootApiLiteral(node) && !isNestedInSafeCall(node)) {
+      const lineNumber = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+      violations.push(`${relativePath}:${lineNumber}: ${sourceLines[lineNumber - 1].trim()}`);
+    }
+
+    ts.forEachChild(node, visit);
+  }
+
+  visit(sourceFile);
+  return violations;
+}
+
+describe("root API literal guard", () => {
+  it.each([
+    ["object endpoint used by fetch", 'const config = { endpoint: "/api/example" }; fetch(config.endpoint);'],
+    ["typed declaration", 'const endpoint: string = "/api/example";'],
+    ["later assignment", 'let endpoint = ""; endpoint = "/api/example";'],
+    ["URL constructor", 'new URL("/api/example", window.location.origin);'],
+    ["XMLHttpRequest", 'xhr.open("GET", "/api/example");'],
+    ["sendBeacon", 'navigator.sendBeacon("/api/example", payload);'],
+  ])("reports an unsafe %s", (_name, source) => {
+    expect(findUnsafeRootApiLiterals(source, "fixture.tsx")).toHaveLength(1);
+  });
+
+  it.each([
+    ["appFetch", 'appFetch("/api/example");'],
+    ["withBasePath", 'const endpoint = withBasePath(`/api/example/${id}`);'],
+  ])("allows a literal nested in %s", (_name, source) => {
+    expect(findUnsafeRootApiLiterals(source, "fixture.tsx")).toEqual([]);
+  });
+});
+
 describe("subpath source guard", () => {
+  it("builds public prompt file URLs from the deployment and business paths", () => {
+    const source = readSource("src/components/prompts/download-prompt-dropdown.tsx");
+
+    expect(source).toContain(
+      'return `${window.location.origin}${withBasePath(`/prompts/${base}.${filePrefix}.${format}`)}`;'
+    );
+    expect(source).not.toContain(
+      '`${window.location.origin}/prompts/${base}.${filePrefix}.${format}`'
+    );
+  });
+
+  it("opens the public prompts export through the application base path", () => {
+    const source = readSource("src/components/admin/prompts-management.tsx");
+
+    expect(source).toContain(
+      'window.open(withBasePath("/prompts.csv"), "_blank");'
+    );
+    expect(source).not.toContain('window.open("/prompts.csv", "_blank")');
+  });
+
   it("configures NextAuth and SessionProvider with the application base path", () => {
     const authSource = readSource("src/lib/auth/index.ts");
 
@@ -172,25 +271,9 @@ describe("subpath source guard", () => {
   });
 
   it("does not use root-relative browser API URLs in components", () => {
-    const rootApiUrl = `["'\\\`]\\/api(?:\\/|\\?|["'\\\`])`;
-    const patterns = [
-      new RegExp(`\\bfetch\\s*\\(\\s*${rootApiUrl}`, "g"),
-      new RegExp(`\\bnew\\s+EventSource\\s*\\(\\s*${rootApiUrl}`, "g"),
-      new RegExp(
-        `\\b(?:const|let|var)\\s+\\w+\\s*=\\s*(?:${rootApiUrl}|[^;?()]+?\\?\\s*${rootApiUrl})`,
-        "g"
-      ),
-    ];
-    const violations = componentSourceFiles().flatMap((relativePath) => {
-      const source = readSource(relativePath);
-      return patterns.flatMap((pattern) =>
-        Array.from(source.matchAll(pattern), (match) => {
-          const lineNumber = source.slice(0, match.index).split(/\r?\n/).length;
-          const line = source.split(/\r?\n/)[lineNumber - 1];
-          return `${relativePath}:${lineNumber}: ${line.trim()}`;
-        })
-      );
-    });
+    const violations = componentSourceFiles().flatMap((relativePath) =>
+      findUnsafeRootApiLiterals(readSource(relativePath), relativePath)
+    );
 
     expect(violations, violations.join("\n")).toEqual([]);
   });
