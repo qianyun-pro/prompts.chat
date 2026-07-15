@@ -92,9 +92,8 @@ describe("subpath source guard", () => {
     expect(robotsSource).toContain('allow: withBasePath("/")');
     expect(robotsSource).toContain('withBasePath("/api/")');
     expect(robotsSource).toContain('withBasePath("/register")');
-    expect(robotsSource).toContain(
-      'sitemap: `${baseUrl}${withBasePath("/sitemap.xml")}`'
-    );
+    expect(robotsSource).toContain('sitemap: `${baseUrl}/sitemap.xml`');
+    expect(robotsSource).not.toMatch(/sitemap:[^\n]*withBasePath/);
     expect(configSource).toMatch(/logo:\s*withBasePath\(/);
     expect(configSource).toMatch(/logoDark:\s*[^\n]*withBasePath\(/);
     expect(configSource).toMatch(/favicon:\s*withBasePath\(/);

@@ -2,7 +2,7 @@ import { MetadataRoute } from "next";
 import { withBasePath } from "@/lib/base-path";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXTAUTH_URL || "https://prompts.chat";
+  const baseUrl = (process.env.NEXTAUTH_URL || "https://prompts.chat").replace(/\/+$/, "");
 
   return {
     rules: [
@@ -18,6 +18,6 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: `${baseUrl}${withBasePath("/sitemap.xml")}`,
+    sitemap: `${baseUrl}/sitemap.xml`,
   };
 }
