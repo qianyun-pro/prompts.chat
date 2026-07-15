@@ -1,0 +1,58 @@
+name: prompts-chat
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: prompts
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: prompts
+    volumes:
+      - prompts_chat_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prompts -d prompts"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks: [prompts_internal]
+
+  web:
+    image: prompts-chat:wucodex-4632325
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        NEXT_PUBLIC_BASE_PATH: /prompts
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4444:3000"
+    environment:
+      DATABASE_URL: postgresql://prompts:${POSTGRES_PASSWORD}@db:5432/prompts?schema=public
+      DIRECT_URL: postgresql://prompts:${POSTGRES_PASSWORD}@db:5432/prompts?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET is required}
+      AUTH_TRUST_HOST: "true"
+      NEXTAUTH_URL: https://wucodex.bbroot.com/prompts
+      NEXT_PUBLIC_BASE_PATH: /prompts
+      NODE_ENV: production
+      PCHAT_NAME: 提示词库
+      PCHAT_DESCRIPTION: 实用 AI 提示词收藏与检索
+      PCHAT_AUTH_PROVIDERS: credentials
+      PCHAT_ALLOW_REGISTRATION: "false"
+      PCHAT_LOCALES: zh,en
+      PCHAT_DEFAULT_LOCALE: zh
+      PCHAT_FEATURE_AI_SEARCH: "false"
+      PCHAT_FEATURE_AI_GENERATION: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [prompts_internal]
+
+networks:
+  prompts_internal:
+    driver: bridge
+
+volumes:
+  prompts_chat_postgres_data:
+    name: prompts_chat_postgres_data

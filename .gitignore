@@ -49,3 +49,8 @@ next-env.d.ts
 # Sentry Config File
 .env.sentry-build-plugin
 .env.docker
+.env.production
+.admin.env
+backups/
+baseline/
+deployment-artifacts/
