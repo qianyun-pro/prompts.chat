@@ -1,8 +1,10 @@
 import { MetadataRoute } from "next";
-import { withBasePath } from "@/lib/base-path";
+import { APP_BASE_PATH, withBasePath } from "@/lib/base-path";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = (process.env.NEXTAUTH_URL || "https://prompts.chat").replace(/\/+$/, "");
+  const baseUrl = (
+    process.env.NEXTAUTH_URL || `https://prompts.chat${APP_BASE_PATH}`
+  ).replace(/\/+$/, "");
 
   return {
     rules: [

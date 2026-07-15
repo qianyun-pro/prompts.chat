@@ -26,6 +26,8 @@ describe("robots sitemap", () => {
   it("uses the production fallback when NEXTAUTH_URL is unset", () => {
     delete process.env.NEXTAUTH_URL;
 
-    expect(robots().sitemap).toBe("https://prompts.chat/sitemap.xml");
+    expect(robots().sitemap).toBe(
+      "https://prompts.chat/prompts/sitemap.xml"
+    );
   });
 });

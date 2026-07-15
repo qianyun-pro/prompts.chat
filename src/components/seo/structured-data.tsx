@@ -1,4 +1,5 @@
 import { getConfig } from "@/lib/config";
+import { toCanonicalAssetUrl } from "@/lib/site-url";
 
 interface StructuredDataProps {
   type: "website" | "organization" | "breadcrumb" | "prompt" | "softwareApp" | "itemList";
@@ -38,7 +39,7 @@ export async function StructuredData({ type, data }: StructuredDataProps) {
       url: baseUrl,
       logo: {
         "@type": "ImageObject",
-        url: `${baseUrl}${config.branding.logo}`,
+        url: toCanonicalAssetUrl(baseUrl, config.branding.logo),
         width: 512,
         height: 512,
       },
@@ -68,7 +69,7 @@ export async function StructuredData({ type, data }: StructuredDataProps) {
         name: config.branding.name,
         logo: {
           "@type": "ImageObject",
-          url: `${baseUrl}${config.branding.logo}`,
+          url: toCanonicalAssetUrl(baseUrl, config.branding.logo),
         },
       },
     },
@@ -133,7 +134,7 @@ export async function StructuredData({ type, data }: StructuredDataProps) {
             name: config.branding.name,
             logo: {
               "@type": "ImageObject",
-              url: `${baseUrl}${config.branding.logo}`,
+              url: toCanonicalAssetUrl(baseUrl, config.branding.logo),
             },
           },
           mainEntityOfPage: {

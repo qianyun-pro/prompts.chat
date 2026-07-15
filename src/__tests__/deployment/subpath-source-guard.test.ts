@@ -67,14 +67,30 @@ describe("subpath source guard", () => {
     expect(source).toContain("withBasePath(sponsor.darkLogo)");
   });
 
+  it("uses the canonical asset helper for every structured-data logo", () => {
+    const source = readSource("src/components/seo/structured-data.tsx");
+
+    expect(
+      source.match(
+        /toCanonicalAssetUrl\(baseUrl, config\.branding\.logo\)/g
+      )
+    ).toHaveLength(3);
+  });
+
   it("normalizes proxy paths before classification and rewrites", () => {
     const source = readSource("src/proxy.ts");
 
     expect(source).toContain(
-      "const pathname = withoutBasePath(request.nextUrl.pathname);"
+      "const hasNextBasePath = request.nextUrl.basePath.length > 0;"
     );
     expect(source).toContain(
-      "url.pathname = withBasePath(`/api/prompts/${id}/raw`);"
+      ": withoutBasePath(request.nextUrl.pathname);"
+    );
+    expect(source).toContain(
+      "? `/api/prompts/${id}/raw`"
+    );
+    expect(source).toContain(
+      ": withBasePath(`/api/prompts/${id}/raw`);"
     );
     expect(source).toContain('requestHeaders.set("x-pathname", pathname);');
   });
