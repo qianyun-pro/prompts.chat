@@ -1,4 +1,5 @@
 import { PrismaClient, PromptType, StructuredFormat, RequiredMediaType } from "@prisma/client";
+import { isImportManagedAccount } from "./seed-helpers";
 
 const prisma = new PrismaClient();
 
@@ -170,12 +171,30 @@ async function main() {
       role: "USER" as const,
       locale: "en",
     };
-    const user = await prisma.user.upsert({
+    const existingUser = await prisma.user.findUnique({
       where: { username },
-      update: importedAuthorData,
-      create: importedAuthorData,
+      select: { id: true, email: true },
     });
-    userIdMap.set(username, user.id);
+    let authorId: string;
+
+    if (!existingUser) {
+      const user = await prisma.user.create({
+        data: importedAuthorData,
+        select: { id: true },
+      });
+      authorId = user.id;
+    } else if (isImportManagedAccount(username, existingUser)) {
+      const user = await prisma.user.update({
+        where: { id: existingUser.id },
+        data: importedAuthorData,
+        select: { id: true },
+      });
+      authorId = user.id;
+    } else {
+      authorId = existingUser.id;
+    }
+
+    userIdMap.set(username, authorId);
   }
   console.log(`✅ Created ${authorMap.size} users`);
 
@@ -230,40 +249,41 @@ async function main() {
     }
 
     try {
-      const prompt = await prisma.prompt.create({
-        data: {
-          title: remotePrompt.title,
-          slug: remotePrompt.slug,
-          description: remotePrompt.description,
-          content: remotePrompt.content,
-          type: promptType,
-          structuredFormat: structuredFormat,
-          mediaUrl: remotePrompt.mediaUrl,
-          viewCount: remotePrompt.viewCount,
-          isFeatured: remotePrompt.isFeatured,
-          featuredAt: remotePrompt.featuredAt ? new Date(remotePrompt.featuredAt) : null,
-          requiresMediaUpload: remotePrompt.requiresMediaUpload,
-          requiredMediaType: remotePrompt.requiredMediaType as RequiredMediaType | null,
-          requiredMediaCount: remotePrompt.requiredMediaCount,
-          authorId: authorId,
-          categoryId: categoryId,
-          tags: {
-            create: remotePrompt.tags
-              .filter(tag => tagIdMap.has(tag.slug))
-              .map(tag => ({ tagId: tagIdMap.get(tag.slug)! })),
+      await prisma.$transaction(async (tx) => {
+        const prompt = await tx.prompt.create({
+          data: {
+            title: remotePrompt.title,
+            slug: remotePrompt.slug,
+            description: remotePrompt.description,
+            content: remotePrompt.content,
+            type: promptType,
+            structuredFormat: structuredFormat,
+            mediaUrl: remotePrompt.mediaUrl,
+            viewCount: remotePrompt.viewCount,
+            isFeatured: remotePrompt.isFeatured,
+            featuredAt: remotePrompt.featuredAt ? new Date(remotePrompt.featuredAt) : null,
+            requiresMediaUpload: remotePrompt.requiresMediaUpload,
+            requiredMediaType: remotePrompt.requiredMediaType as RequiredMediaType | null,
+            requiredMediaCount: remotePrompt.requiredMediaCount,
+            authorId: authorId,
+            categoryId: categoryId,
+            tags: {
+              create: remotePrompt.tags
+                .filter(tag => tagIdMap.has(tag.slug))
+                .map(tag => ({ tagId: tagIdMap.get(tag.slug)! })),
+            },
           },
-        },
-      });
+        });
 
-      // Create initial version
-      await prisma.promptVersion.create({
-        data: {
-          promptId: prompt.id,
-          version: 1,
-          content: remotePrompt.content,
-          changeNote: "Initial version",
-          createdBy: authorId,
-        },
+        await tx.promptVersion.create({
+          data: {
+            promptId: prompt.id,
+            version: 1,
+            content: remotePrompt.content,
+            changeNote: "Initial version",
+            createdBy: authorId,
+          },
+        });
       });
 
       promptsCreated++;

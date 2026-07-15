@@ -44,7 +44,7 @@ describe("production seed security", () => {
     expect(source).not.toContain('from "bcryptjs"');
   });
 
-  it("applies the full safe imported-author state to create and update", () => {
+  it("uses the complete safe author state for new and import-managed accounts", () => {
     const source = readSource("prisma/seed.ts");
     const sourceFile = ts.createSourceFile(
       "prisma/seed.ts",
@@ -54,7 +54,7 @@ describe("production seed security", () => {
       ts.ScriptKind.TS
     );
     let importedAuthorData: ts.ObjectLiteralExpression | undefined;
-    let authorUpsert: ts.ObjectLiteralExpression | undefined;
+    const mutationData = new Map<string, string>();
 
     function visit(node: ts.Node): void {
       if (
@@ -69,11 +69,21 @@ describe("production seed security", () => {
 
       if (
         ts.isCallExpression(node)
-        && node.expression.getText(sourceFile) === "prisma.user.upsert"
+        && ["prisma.user.create", "prisma.user.update"].includes(
+          node.expression.getText(sourceFile)
+        )
         && node.arguments[0]
         && ts.isObjectLiteralExpression(node.arguments[0])
       ) {
-        authorUpsert = node.arguments[0];
+        const dataProperty = node.arguments[0].properties.find(
+          (property): property is ts.PropertyAssignment =>
+            ts.isPropertyAssignment(property)
+            && property.name.getText(sourceFile) === "data"
+        );
+        mutationData.set(
+          node.expression.getText(sourceFile),
+          dataProperty?.initializer.getText(sourceFile) ?? ""
+        );
       }
 
       ts.forEachChild(node, visit);
@@ -87,7 +97,6 @@ describe("production seed security", () => {
         .filter(ts.isPropertyAssignment)
         .map((property) => [property.name.getText(sourceFile), property.initializer.getText(sourceFile)])
     );
-
     expect(importedFields).toEqual({
       email: "`${username}@unclaimed.prompts.chat`",
       username: "author.username",
@@ -97,19 +106,57 @@ describe("production seed security", () => {
       role: '"USER" as const',
       locale: '"en"',
     });
-
-    expect(authorUpsert, "missing author upsert").toBeDefined();
-    const upsertBranches = Object.fromEntries(
-      authorUpsert!.properties
-        .filter(ts.isPropertyAssignment)
-        .filter((property) => ["update", "create"].includes(property.name.getText(sourceFile)))
-        .map((property) => [property.name.getText(sourceFile), property.initializer.getText(sourceFile)])
-    );
-
-    expect(upsertBranches).toEqual({
-      update: "importedAuthorData",
-      create: "importedAuthorData",
+    expect(Object.fromEntries(mutationData)).toEqual({
+      "prisma.user.create": "importedAuthorData",
+      "prisma.user.update": "importedAuthorData",
     });
+  });
+
+  it("sanitizes import-managed accounts without overwriting claimed accounts", () => {
+    const source = readSource("prisma/seed.ts");
+
+    expect(source).toContain(
+      'import { isImportManagedAccount } from "./seed-helpers";'
+    );
+    expect(source).toContain("const existingUser = await prisma.user.findUnique(");
+    expect(source).toContain("if (!existingUser)");
+    expect(source).toContain("else if (isImportManagedAccount(username, existingUser))");
+    expect(source).toContain("authorId = existingUser.id;");
+    expect(source).not.toContain("prisma.user.upsert(");
+  });
+
+  it("creates prompts and initial versions in the same transaction", () => {
+    const source = readSource("prisma/seed.ts");
+    const sourceFile = ts.createSourceFile(
+      "prisma/seed.ts",
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TS
+    );
+    let transactionCallback: ts.ArrowFunction | undefined;
+
+    function visit(node: ts.Node): void {
+      if (
+        ts.isCallExpression(node)
+        && node.expression.getText(sourceFile) === "prisma.$transaction"
+        && node.arguments[0]
+        && ts.isArrowFunction(node.arguments[0])
+      ) {
+        transactionCallback = node.arguments[0];
+      }
+
+      ts.forEachChild(node, visit);
+    }
+
+    visit(sourceFile);
+
+    expect(transactionCallback, "missing interactive transaction").toBeDefined();
+    const callbackSource = transactionCallback!.body.getText(sourceFile);
+    expect(callbackSource.match(/tx\.prompt\.create\(/g)).toHaveLength(1);
+    expect(callbackSource.match(/tx\.promptVersion\.create\(/g)).toHaveLength(1);
+    expect(source).not.toContain("prisma.prompt.create(");
+    expect(source).not.toContain("prisma.promptVersion.create(");
   });
 
   it("accepts repeat seeds and fails only when the database has no prompts", () => {
@@ -134,10 +181,13 @@ describe("one-time administrator initialization", () => {
   it("requires and validates administrator inputs", () => {
     const source = readSource("scripts/init-admin.mjs");
 
+    expect(source).toContain('import { z } from "zod"');
     expect(source).toContain('requireEnv("ADMIN_EMAIL")');
     expect(source).toContain('requireEnv("ADMIN_USERNAME")');
     expect(source).toContain('requireEnv("ADMIN_PASSWORD")');
     expect(source).toMatch(/password\.length\s*<\s*16/);
+    expect(source).toContain(".email()");
+    expect(source).toContain("bcrypt.truncates(password)");
     expect(source).toMatch(/toLowerCase\(\)/);
     expect(source).toMatch(/\^\[a-z0-9_\]\{3,30\}\$/);
   });
@@ -157,7 +207,7 @@ describe("one-time administrator initialization", () => {
     });
 
     expect(result.status).not.toBe(0);
-    expect(result.stderr).toMatch(/at least 16 characters/i);
+    expect(result.stderr).toMatch(/invalid administrator input/i);
     expect(`${result.stdout}\n${result.stderr}`).not.toContain("too-short");
   });
 
@@ -169,7 +219,53 @@ describe("one-time administrator initialization", () => {
     });
 
     expect(result.status).not.toBe(0);
-    expect(result.stderr).toMatch(/username/i);
-    expect(result.stderr).toMatch(/lowercase letters, digits, and underscores/i);
+    expect(result.stderr).toMatch(/invalid administrator input/i);
+    expect(`${result.stdout}\n${result.stderr}`).not.toContain("Not Allowed");
+  });
+
+  it("rejects a consecutive-dot email without echoing administrator input", () => {
+    const email = "owner..admin@example.test";
+    const password = "long-enough-test-passphrase";
+    const result = runInitAdmin({
+      ADMIN_EMAIL: email,
+      ADMIN_USERNAME: "owner_admin",
+      ADMIN_PASSWORD: password,
+    });
+    const output = `${result.stdout}\n${result.stderr}`;
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/invalid administrator input/i);
+    expect(output).not.toContain(email);
+    expect(output).not.toContain(password);
+  });
+
+  it("rejects ASCII control characters without echoing administrator input", () => {
+    const email = "owner\u0007@example.test";
+    const password = "long-enough-test-passphrase";
+    const result = runInitAdmin({
+      ADMIN_EMAIL: email,
+      ADMIN_USERNAME: "owner_admin",
+      ADMIN_PASSWORD: password,
+    });
+    const output = `${result.stdout}\n${result.stderr}`;
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/invalid administrator input/i);
+    expect(output).not.toContain(email);
+    expect(output).not.toContain(password);
+  });
+
+  it("rejects passwords that bcrypt would truncate without echoing them", () => {
+    const password = "x".repeat(73);
+    const result = runInitAdmin({
+      ADMIN_EMAIL: "owner@example.test",
+      ADMIN_USERNAME: "owner_admin",
+      ADMIN_PASSWORD: password,
+    });
+    const output = `${result.stdout}\n${result.stderr}`;
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/invalid administrator input/i);
+    expect(output).not.toContain(password);
   });
 });

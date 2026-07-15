@@ -1,40 +1,47 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { z } from "zod";
 
 const prisma = new PrismaClient();
 
 class AdminInitializationError extends Error {}
 
+const INVALID_INPUT_MESSAGE = "Invalid administrator input.";
+const ASCII_CONTROL_CHARACTERS = /[\x00-\x1f\x7f]/;
+const emailSchema = z.string().trim().toLowerCase().email();
+
 function requireEnv(name) {
   const value = process.env[name];
 
-  if (typeof value !== "string" || value.length === 0) {
-    throw new AdminInitializationError(`${name} is required.`);
+  if (
+    typeof value !== "string"
+    || value.length === 0
+    || ASCII_CONTROL_CHARACTERS.test(value)
+  ) {
+    throw new AdminInitializationError(INVALID_INPUT_MESSAGE);
   }
 
   return value;
 }
 
 function readAdminInput() {
-  const email = requireEnv("ADMIN_EMAIL").trim().toLowerCase();
+  const parsedEmail = emailSchema.safeParse(requireEnv("ADMIN_EMAIL"));
   const username = requireEnv("ADMIN_USERNAME").trim().toLowerCase();
   const password = requireEnv("ADMIN_PASSWORD");
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new AdminInitializationError("ADMIN_EMAIL must be a valid email address.");
+  if (!parsedEmail.success) {
+    throw new AdminInitializationError(INVALID_INPUT_MESSAGE);
   }
 
   if (!/^[a-z0-9_]{3,30}$/.test(username)) {
-    throw new AdminInitializationError(
-      "ADMIN_USERNAME must contain 3-30 lowercase letters, digits, and underscores."
-    );
+    throw new AdminInitializationError(INVALID_INPUT_MESSAGE);
   }
 
-  if (password.length < 16) {
-    throw new AdminInitializationError("ADMIN_PASSWORD must be at least 16 characters.");
+  if (password.length < 16 || bcrypt.truncates(password)) {
+    throw new AdminInitializationError(INVALID_INPUT_MESSAGE);
   }
 
-  return { email, username, password };
+  return { email: parsedEmail.data, username, password };
 }
 
 async function main() {
