@@ -82,7 +82,7 @@ function findUnsafeRootApiLiterals(source: string, relativePath: string): string
     }
 
     const value = node.text;
-    return value === "/api" || value.startsWith("/api/") || value.startsWith("/api?");
+    return /^\/api(?:[/?#]|$)/.test(value);
   }
 
   function isNestedInSafeCall(node: ts.Node): boolean {
@@ -120,6 +120,7 @@ describe("root API literal guard", () => {
     ["URL constructor", 'new URL("/api/example", window.location.origin);'],
     ["XMLHttpRequest", 'xhr.open("GET", "/api/example");'],
     ["sendBeacon", 'navigator.sendBeacon("/api/example", payload);'],
+    ["fragment", 'fetch("/api#fragment");'],
   ])("reports an unsafe %s", (_name, source) => {
     expect(findUnsafeRootApiLiterals(source, "fixture.tsx")).toHaveLength(1);
   });
@@ -133,14 +134,14 @@ describe("root API literal guard", () => {
 });
 
 describe("subpath source guard", () => {
-  it("builds public prompt file URLs from the deployment and business paths", () => {
+  it("builds public prompt file URLs through the dedicated helper", () => {
     const source = readSource("src/components/prompts/download-prompt-dropdown.tsx");
 
     expect(source).toContain(
-      'return `${window.location.origin}${withBasePath(`/prompts/${base}.${filePrefix}.${format}`)}`;'
+      'import { buildPromptFileUrl } from "@/lib/prompt-file-url";'
     );
-    expect(source).not.toContain(
-      '`${window.location.origin}/prompts/${base}.${filePrefix}.${format}`'
+    expect(source).toContain(
+      "return buildPromptFileUrl(window.location.origin, base, filePrefix, format);"
     );
   });
 

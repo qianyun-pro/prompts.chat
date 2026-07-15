@@ -1,6 +1,7 @@
 "use client";
 
 import { appFetch, withBasePath } from "@/lib/base-path";
+import { buildPromptFileUrl } from "@/lib/prompt-file-url";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Download, FileText, FileCode, Check, Link } from "lucide-react";
@@ -37,7 +38,7 @@ export function DownloadPromptDropdown({ promptId, promptSlug, promptType }: Dow
     if (typeof window === "undefined") return "";
     const base = promptSlug ? `${promptId}_${promptSlug}` : promptId;
     const filePrefix = isSkill ? "SKILL" : "prompt";
-    return `${window.location.origin}${withBasePath(`/prompts/${base}.${filePrefix}.${format}`)}`;
+    return buildPromptFileUrl(window.location.origin, base, filePrefix, format);
   };
 
   const handleDownload = async (format: "md" | "yml") => {
