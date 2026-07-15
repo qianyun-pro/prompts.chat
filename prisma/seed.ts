@@ -1,5 +1,4 @@
 import { PrismaClient, PromptType, StructuredFormat, RequiredMediaType } from "@prisma/client";
-import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
@@ -82,24 +81,6 @@ async function fetchPrompts(): Promise<RemotePromptsResponse> {
 async function main() {
   console.log("🌱 Seeding database from prompts.chat...");
 
-  // Create admin user for assigning prompts
-  const password = await bcrypt.hash("password123", 12);
-
-  const admin = await prisma.user.upsert({
-    where: { email: "admin@prompts.chat" },
-    update: {},
-    create: {
-      email: "admin@prompts.chat",
-      username: "admin",
-      name: "Admin User",
-      password: password,
-      role: "ADMIN",
-      locale: "en",
-    },
-  });
-
-  console.log("✅ Created admin user");
-
   // Fetch prompts from remote JSON
   const { prompts: remotePrompts } = await fetchPrompts();
 
@@ -180,21 +161,15 @@ async function main() {
   console.log(`👤 Creating ${authorMap.size} users...`);
   const userIdMap = new Map<string, string>();
   for (const [username, author] of authorMap) {
-    // Skip creating if it's the admin
-    if (username === "admin") {
-      userIdMap.set(username, admin.id);
-      continue;
-    }
-
     const user = await prisma.user.upsert({
       where: { username },
       update: { name: author.name, avatar: author.avatar },
       create: {
-        email: `${username}@prompts.chat`,
+        email: `${username}@unclaimed.prompts.chat`,
         username: author.username,
         name: author.name,
         avatar: author.avatar,
-        password: password,
+        password: null,
         role: "USER",
         locale: "en",
       },
@@ -299,18 +274,16 @@ async function main() {
 
   console.log(`✅ Created ${promptsCreated} prompts (${promptsSkipped} skipped)`);
 
-  // Fail-fast if no prompts were created — likely an upstream API regression
-  const total = promptsCreated + promptsSkipped;
-  if (total > 0 && promptsCreated === 0) {
+  // A repeat seed may create nothing because every prompt already exists.
+  const promptCount = await prisma.prompt.count();
+  if (promptCount === 0) {
     throw new Error(
-      `Seeding failed: 0 prompts created out of ${total} (${promptsSkipped} skipped). ` +
-      `This likely indicates an upstream API regression — check that ${PROMPTS_JSON_URL} returns content.`
+      `Seeding failed: the database contains no prompts after processing ${remotePrompts.length} ` +
+      `upstream records (${promptsSkipped} skipped). Check that ${PROMPTS_JSON_URL} returns usable content.`
     );
   }
 
   console.log("\n🎉 Seeding complete!");
-  console.log("\n📋 Test credentials (password: password123):");
-  console.log("   Admin: admin@prompts.chat");
 }
 
 main()
