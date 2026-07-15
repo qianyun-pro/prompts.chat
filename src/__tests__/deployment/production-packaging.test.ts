@@ -50,7 +50,12 @@ describe("project-scoped operational scripts", () => {
     expect(backup).toContain("umask 077");
     expect(backup).toContain("docker compose -p prompts-chat");
     expect(backup).toContain("exec -T db pg_dump -U prompts -d prompts -Fc");
+    expect(backup).toContain('PARTIAL=$(mktemp "$OUT/.prompts-$STAMP.XXXXXX.partial")');
+    expect(backup).toContain("trap cleanup EXIT");
+    expect(backup).toContain("trap 'exit 1' HUP INT TERM");
+    expect(backup).toContain('mv "$PARTIAL" "$FINAL"');
     expect(backup).toContain('chmod 600 "$OUT/prompts-$STAMP.dump"');
+    expect(backup).not.toContain('> "$OUT/prompts-$STAMP.dump"');
     expect(backup).not.toMatch(/\bdocker\s+volume\b/);
   });
 
@@ -68,5 +73,7 @@ describe("project-scoped operational scripts", () => {
     expect(smoke).toContain("registration_disabled");
     expect(smoke).toContain('"$ORIGIN/api/health"');
     expect(smoke).toContain("/prompts/_next/static/");
+    expect(smoke).toContain("asset_code=$(curl -ksS -o /dev/null -w '%{http_code}'");
+    expect(smoke).toContain('[ "$asset_code" = 200 ]');
   });
 });

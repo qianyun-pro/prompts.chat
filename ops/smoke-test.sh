@@ -38,5 +38,9 @@ fi
 assets=$(grep -oE '/prompts/_next/static/[^" ]+' "$tmp/home" | sort -u)
 [ -n "$assets" ]
 printf '%s\n' "$assets" | while IFS= read -r asset; do
-  curl -kfsS -o /dev/null "$ORIGIN$asset"
+  asset_code=$(curl -ksS -o /dev/null -w '%{http_code}' "$ORIGIN$asset")
+  [ "$asset_code" = 200 ] || {
+    echo "static asset did not return 200: $asset ($asset_code)" >&2
+    exit 1
+  }
 done
