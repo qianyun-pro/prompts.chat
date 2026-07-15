@@ -161,18 +161,19 @@ async function main() {
   console.log(`👤 Creating ${authorMap.size} users...`);
   const userIdMap = new Map<string, string>();
   for (const [username, author] of authorMap) {
+    const importedAuthorData = {
+      email: `${username}@unclaimed.prompts.chat`,
+      username: author.username,
+      name: author.name,
+      avatar: author.avatar,
+      password: null,
+      role: "USER" as const,
+      locale: "en",
+    };
     const user = await prisma.user.upsert({
       where: { username },
-      update: { name: author.name, avatar: author.avatar },
-      create: {
-        email: `${username}@unclaimed.prompts.chat`,
-        username: author.username,
-        name: author.name,
-        avatar: author.avatar,
-        password: null,
-        role: "USER",
-        locale: "en",
-      },
+      update: importedAuthorData,
+      create: importedAuthorData,
     });
     userIdMap.set(username, user.id);
   }

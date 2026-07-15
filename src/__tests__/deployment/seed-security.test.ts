@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 function readSource(relativePath: string): string {
@@ -41,6 +42,74 @@ describe("production seed security", () => {
     expect(source).toMatch(/password:\s*null/);
     expect(source).not.toContain('username === "admin"');
     expect(source).not.toContain('from "bcryptjs"');
+  });
+
+  it("applies the full safe imported-author state to create and update", () => {
+    const source = readSource("prisma/seed.ts");
+    const sourceFile = ts.createSourceFile(
+      "prisma/seed.ts",
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TS
+    );
+    let importedAuthorData: ts.ObjectLiteralExpression | undefined;
+    let authorUpsert: ts.ObjectLiteralExpression | undefined;
+
+    function visit(node: ts.Node): void {
+      if (
+        ts.isVariableDeclaration(node)
+        && ts.isIdentifier(node.name)
+        && node.name.text === "importedAuthorData"
+        && node.initializer
+        && ts.isObjectLiteralExpression(node.initializer)
+      ) {
+        importedAuthorData = node.initializer;
+      }
+
+      if (
+        ts.isCallExpression(node)
+        && node.expression.getText(sourceFile) === "prisma.user.upsert"
+        && node.arguments[0]
+        && ts.isObjectLiteralExpression(node.arguments[0])
+      ) {
+        authorUpsert = node.arguments[0];
+      }
+
+      ts.forEachChild(node, visit);
+    }
+
+    visit(sourceFile);
+
+    expect(importedAuthorData, "missing importedAuthorData object").toBeDefined();
+    const importedFields = Object.fromEntries(
+      importedAuthorData!.properties
+        .filter(ts.isPropertyAssignment)
+        .map((property) => [property.name.getText(sourceFile), property.initializer.getText(sourceFile)])
+    );
+
+    expect(importedFields).toEqual({
+      email: "`${username}@unclaimed.prompts.chat`",
+      username: "author.username",
+      name: "author.name",
+      avatar: "author.avatar",
+      password: "null",
+      role: '"USER" as const',
+      locale: '"en"',
+    });
+
+    expect(authorUpsert, "missing author upsert").toBeDefined();
+    const upsertBranches = Object.fromEntries(
+      authorUpsert!.properties
+        .filter(ts.isPropertyAssignment)
+        .filter((property) => ["update", "create"].includes(property.name.getText(sourceFile)))
+        .map((property) => [property.name.getText(sourceFile), property.initializer.getText(sourceFile)])
+    );
+
+    expect(upsertBranches).toEqual({
+      update: "importedAuthorData",
+      create: "importedAuthorData",
+    });
   });
 
   it("accepts repeat seeds and fails only when the database has no prompts", () => {
