@@ -194,7 +194,7 @@ describe("one-time administrator initialization", () => {
 
   it("never passes a password to console.log", () => {
     const source = readSource("scripts/init-admin.mjs");
-    const logCalls = source.match(/console\.log\([^;]*\);/gs) ?? [];
+    const logCalls = source.match(/console\.log\([\s\S]*?\);/g) ?? [];
 
     expect(logCalls.join("\n")).not.toMatch(/password/i);
   });

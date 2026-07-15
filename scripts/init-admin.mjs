@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { pathToFileURL } from "node:url";
 import { z } from "zod";
 
 const prisma = new PrismaClient();
@@ -7,6 +8,7 @@ const prisma = new PrismaClient();
 class AdminInitializationError extends Error {}
 
 const INVALID_INPUT_MESSAGE = "Invalid administrator input.";
+const ACCOUNT_CONFLICT_MESSAGE = "Administrator account conflicts with an existing user.";
 const ASCII_CONTROL_CHARACTERS = /[\x00-\x1f\x7f]/;
 const emailSchema = z.string().trim().toLowerCase().email();
 
@@ -44,54 +46,89 @@ function readAdminInput() {
   return { email: parsedEmail.data, username, password };
 }
 
-async function main() {
-  const { email, username, password } = readAdminInput();
-  const usernameOwner = await prisma.user.findUnique({
+export function isClaimableUnclaimedUsernameOwner(username, currentEmail) {
+  return currentEmail === `${username}@unclaimed.prompts.chat`;
+}
+
+export async function initializeAdministrator(client, { email, username, password }) {
+  const usernameOwner = await client.user.findUnique({
     where: { username },
-    select: { email: true },
+    select: { id: true, email: true },
   });
 
-  if (usernameOwner && usernameOwner.email.toLowerCase() !== email) {
-    throw new AdminInitializationError(
-      "ADMIN_USERNAME is already assigned to a different email address."
-    );
+  if (usernameOwner && usernameOwner.email !== email) {
+    if (!isClaimableUnclaimedUsernameOwner(username, usernameOwner.email)) {
+      throw new AdminInitializationError(ACCOUNT_CONFLICT_MESSAGE);
+    }
+
+    const emailOwner = await client.user.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+    if (emailOwner && emailOwner.id !== usernameOwner.id) {
+      throw new AdminInitializationError(ACCOUNT_CONFLICT_MESSAGE);
+    }
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
-  const administrator = await prisma.user.upsert({
+  const administratorData = {
+    username,
+    name: "Site Administrator",
+    password: passwordHash,
+    role: "ADMIN",
+    locale: "zh",
+  };
+
+  if (usernameOwner && usernameOwner.email !== email) {
+    return client.user.update({
+      where: { id: usernameOwner.id },
+      data: {
+        email,
+        ...administratorData,
+      },
+      select: {
+        email: true,
+        username: true,
+      },
+    });
+  }
+
+  return client.user.upsert({
     where: { email },
-    update: {
-      username,
-      password: passwordHash,
-      role: "ADMIN",
-    },
+    update: administratorData,
     create: {
       email,
-      username,
-      name: "Site Administrator",
-      password: passwordHash,
-      role: "ADMIN",
-      locale: "zh",
+      ...administratorData,
     },
     select: {
       email: true,
       username: true,
     },
   });
+}
+
+async function main() {
+  const input = readAdminInput();
+  const administrator = await initializeAdministrator(prisma, input);
 
   console.log(`Administrator email: ${administrator.email}`);
   console.log(`Administrator username: ${administrator.username}`);
 }
 
-main()
-  .catch((error) => {
-    if (error instanceof AdminInitializationError) {
-      console.error(error.message);
-    } else {
-      console.error("Administrator initialization failed.");
-    }
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+const isDirectExecution = process.argv[1]
+  && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isDirectExecution) {
+  main()
+    .catch((error) => {
+      if (error instanceof AdminInitializationError) {
+        console.error(error.message);
+      } else {
+        console.error("Administrator initialization failed.");
+      }
+      process.exitCode = 1;
+    })
+    .finally(async () => {
+      await prisma.$disconnect();
+    });
+}

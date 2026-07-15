@@ -11,6 +11,5 @@ export function isImportManagedAccount(
   const normalizedUsername = username.trim().toLowerCase();
   const normalizedEmail = account.email.trim().toLowerCase();
 
-  return normalizedEmail === `${normalizedUsername}@unclaimed.prompts.chat`
-    || normalizedEmail === `${normalizedUsername}@prompts.chat`;
+  return normalizedEmail === `${normalizedUsername}@unclaimed.prompts.chat`;
 }
