@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -106,7 +107,7 @@ export function InfinitePromptList({
       if (filters.tag) params.set("tag", filters.tag);
       if (filters.sort) params.set("sort", filters.sort);
 
-      const response = await fetch(`/api/prompts?${params.toString()}`, {
+      const response = await appFetch(`/api/prompts?${params.toString()}`, {
         signal: controller.signal,
       });
       if (!response.ok) throw new Error("Failed to fetch");

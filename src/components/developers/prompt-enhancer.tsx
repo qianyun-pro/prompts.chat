@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
@@ -144,7 +145,7 @@ export function PromptEnhancer() {
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/improve-prompt", {
+      const response = await appFetch("/api/improve-prompt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt: prompt.trim(), outputType, outputFormat }),

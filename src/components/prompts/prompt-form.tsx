@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch, withBasePath } from "@/lib/base-path";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -76,7 +77,7 @@ function MediaField({ form, t, promptType, promptContent }: MediaFieldProps) {
   const mediaType = isVideoType ? "VIDEO" : isAudioType ? "AUDIO" : "IMAGE";
 
   useEffect(() => {
-    fetch("/api/config/storage")
+    appFetch("/api/config/storage")
       .then((res) => res.json())
       .then((data) => setStorageMode(data.mode))
       .catch(() => setStorageMode("url"));
@@ -84,7 +85,7 @@ function MediaField({ form, t, promptType, promptContent }: MediaFieldProps) {
 
   // Check if media generation is available
   useEffect(() => {
-    fetch("/api/media-generate")
+    appFetch("/api/media-generate")
       .then((res) => res.json())
       .then((data) => {
         const models = isVideoType ? data.videoModels : isAudioType ? data.audioModels : data.imageModels;
@@ -121,7 +122,7 @@ function MediaField({ form, t, promptType, promptContent }: MediaFieldProps) {
       const formData = new FormData();
       formData.append("file", file);
 
-      const response = await fetch("/api/upload", {
+      const response = await appFetch("/api/upload", {
         method: "POST",
         body: formData,
       });
@@ -519,7 +520,7 @@ export function PromptForm({ categories, tags, initialData, initialContributors 
 
   // Fetch available media generator names
   useEffect(() => {
-    fetch("/api/media-generate")
+    appFetch("/api/media-generate")
       .then((res) => res.json())
       .then((data) => {
         const providers = new Set<string>();
@@ -619,10 +620,10 @@ export function PromptForm({ categories, tags, initialData, initialContributors 
 
     try {
       const isEdit = mode === "edit" && promptId;
-      const url = isEdit ? `/api/prompts/${promptId}` : "/api/prompts";
+      const url = withBasePath(isEdit ? `/api/prompts/${promptId}` : "/api/prompts");
       const method = isEdit ? "PATCH" : "POST";
 
-      const response = await fetch(url, {
+      const response = await appFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
@@ -51,7 +52,7 @@ export function HFDataStudioDropdown({ aiGenerationEnabled = false }: HFDataStud
     
     setIsGenerating(true);
     try {
-      const response = await fetch("/api/generate/sql", {
+      const response = await appFetch("/api/generate/sql", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt: aiPrompt }),

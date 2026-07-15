@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import Editor from "@monaco-editor/react";
@@ -617,7 +618,7 @@ export function PromptIde() {
     
     setIsGenerating(true);
     try {
-      const response = await fetch("/api/prompt-builder/generate-example", {
+      const response = await appFetch("/api/prompt-builder/generate-example", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });

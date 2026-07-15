@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch, withBasePath } from "@/lib/base-path";
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -121,7 +122,7 @@ export function CategoriesTable({ categories }: CategoriesTableProps) {
   const handleTogglePin = async (category: Category) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/categories/${category.id}`, {
+      const res = await appFetch(`/api/admin/categories/${category.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pinned: !category.pinned }),
@@ -150,9 +151,9 @@ export function CategoriesTable({ categories }: CategoriesTableProps) {
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      const url = editCategory
+      const url = withBasePath(editCategory
         ? `/api/admin/categories/${editCategory.id}`
-        : "/api/admin/categories";
+        : "/api/admin/categories");
       const method = editCategory ? "PATCH" : "POST";
 
       const payload = {
@@ -160,7 +161,7 @@ export function CategoriesTable({ categories }: CategoriesTableProps) {
         parentId: formData.parentId || null, // Convert empty string to null
       };
 
-      const res = await fetch(url, {
+      const res = await appFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -184,7 +185,7 @@ export function CategoriesTable({ categories }: CategoriesTableProps) {
 
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/categories/${deleteId}`, {
+      const res = await appFetch(`/api/admin/categories/${deleteId}`, {
         method: "DELETE",
       });
 

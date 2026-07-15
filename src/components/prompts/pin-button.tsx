@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Pin, Loader2 } from "lucide-react";
@@ -21,7 +22,7 @@ export function PinButton({ promptId, initialPinned, iconOnly = false }: PinButt
   const handleToggle = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(`/api/prompts/${promptId}/pin`, {
+      const response = await appFetch(`/api/prompts/${promptId}/pin`, {
         method: isPinned ? "DELETE" : "POST",
       });
 

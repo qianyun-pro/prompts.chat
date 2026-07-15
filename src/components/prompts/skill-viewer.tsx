@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch, withBasePath } from "@/lib/base-path";
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
@@ -250,9 +251,9 @@ export function SkillViewer({ content, className, promptId, promptSlug }: SkillV
   const handleDownloadSkill = useCallback(async () => {
     if (!promptId) return;
     const base = promptSlug ? `${promptId}_${promptSlug}` : promptId;
-    const url = `/api/prompts/${base}/skill`;
+    const url = withBasePath(`/api/prompts/${base}/skill`);
     try {
-      const response = await fetch(url);
+      const response = await appFetch(url);
       if (!response.ok) throw new Error("Failed to fetch");
       const blob = await response.blob();
       

@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, Trash2 } from "lucide-react";
@@ -52,7 +53,7 @@ export function UserExamplesGallery({
 
   const fetchExamples = async () => {
     try {
-      const res = await fetch(`/api/prompts/${promptId}/examples`);
+      const res = await appFetch(`/api/prompts/${promptId}/examples`);
       if (res.ok) {
         const data = await res.json();
         setExamples(data.examples);
@@ -84,7 +85,7 @@ export function UserExamplesGallery({
     setDeletingId(exampleId);
 
     try {
-      const res = await fetch(`/api/prompts/${promptId}/examples?exampleId=${exampleId}`, {
+      const res = await appFetch(`/api/prompts/${promptId}/examples?exampleId=${exampleId}`, {
         method: "DELETE",
       });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -77,7 +78,7 @@ export function CommentForm({
     setIsLoading(true);
 
     try {
-      const response = await fetch(`/api/prompts/${promptId}/comments`, {
+      const response = await appFetch(`/api/prompts/${promptId}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: content.trim(), parentId }),

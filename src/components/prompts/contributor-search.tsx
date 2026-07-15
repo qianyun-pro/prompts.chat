@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { X, Search, Loader2 } from "lucide-react";
@@ -58,7 +59,7 @@ export function ContributorSearch({ selectedUsers, onSelect, onRemove }: Contrib
 
       setIsLoading(true);
       try {
-        const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`);
+        const res = await appFetch(`/api/users/search?q=${encodeURIComponent(query)}`);
         if (res.ok) {
           const data = await res.json();
           // Filter out already selected users

@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -20,7 +21,7 @@ export function RestorePromptButton({ promptId }: RestorePromptButtonProps) {
     setIsRestoring(true);
 
     try {
-      const response = await fetch(`/api/prompts/${promptId}/restore`, {
+      const response = await appFetch(`/api/prompts/${promptId}/restore`, {
         method: "POST",
       });
 

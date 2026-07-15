@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Star } from "lucide-react";
@@ -25,7 +26,7 @@ export function FeaturePromptButton({
   const handleToggle = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(`/api/prompts/${promptId}/feature`, {
+      const response = await appFetch(`/api/prompts/${promptId}/feature`, {
         method: "POST",
       });
 

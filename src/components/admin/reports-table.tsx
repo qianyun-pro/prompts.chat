@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
@@ -62,7 +63,7 @@ export function ReportsTable({ reports }: ReportsTableProps) {
   const handleStatusChange = async (reportId: string, status: "REVIEWED" | "DISMISSED") => {
     setLoading(reportId);
     try {
-      const res = await fetch(`/api/admin/reports/${reportId}`, {
+      const res = await appFetch(`/api/admin/reports/${reportId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
@@ -82,7 +83,7 @@ export function ReportsTable({ reports }: ReportsTableProps) {
   const handleRelistPrompt = async (promptId: string) => {
     setLoading(promptId);
     try {
-      const res = await fetch(`/api/prompts/${promptId}/unlist`, {
+      const res = await appFetch(`/api/prompts/${promptId}/unlist`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ unlist: false }),
@@ -102,7 +103,7 @@ export function ReportsTable({ reports }: ReportsTableProps) {
   const handleRestorePrompt = async (promptId: string) => {
     setLoading(promptId);
     try {
-      const res = await fetch(`/api/prompts/${promptId}/restore`, {
+      const res = await appFetch(`/api/prompts/${promptId}/restore`, {
         method: "POST",
       });
 

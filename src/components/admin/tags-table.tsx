@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch, withBasePath } from "@/lib/base-path";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -81,10 +82,10 @@ export function TagsTable({ tags }: TagsTableProps) {
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      const url = editTag ? `/api/admin/tags/${editTag.id}` : "/api/admin/tags";
+      const url = withBasePath(editTag ? `/api/admin/tags/${editTag.id}` : "/api/admin/tags");
       const method = editTag ? "PATCH" : "POST";
 
-      const res = await fetch(url, {
+      const res = await appFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
@@ -108,7 +109,7 @@ export function TagsTable({ tags }: TagsTableProps) {
 
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/tags/${deleteId}`, {
+      const res = await appFetch(`/api/admin/tags/${deleteId}`, {
         method: "DELETE",
       });
 

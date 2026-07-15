@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch, withBasePath } from "@/lib/base-path";
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -135,7 +136,7 @@ export function PromptsManagement({ aiSearchEnabled, promptsWithoutEmbeddings, t
         ...(search && { search }),
         ...(filter !== "all" && { filter }),
       });
-      const res = await fetch(`/api/admin/prompts?${params}`);
+      const res = await appFetch(`/api/admin/prompts?${params}`);
       const data = await res.json();
 
       if (!res.ok) {
@@ -171,7 +172,7 @@ export function PromptsManagement({ aiSearchEnabled, promptsWithoutEmbeddings, t
 
     setDeletingPrompt(true);
     try {
-      const res = await fetch(`/api/admin/prompts/${promptToDelete.id}`, {
+      const res = await appFetch(`/api/admin/prompts/${promptToDelete.id}`, {
         method: "DELETE",
       });
       const data = await res.json();
@@ -197,7 +198,7 @@ export function PromptsManagement({ aiSearchEnabled, promptsWithoutEmbeddings, t
     setImportResult(null);
 
     try {
-      const res = await fetch("/api/admin/import-prompts", { method: "POST" });
+      const res = await appFetch("/api/admin/import-prompts", { method: "POST" });
       const data = await res.json();
 
       if (!res.ok) {
@@ -225,7 +226,7 @@ export function PromptsManagement({ aiSearchEnabled, promptsWithoutEmbeddings, t
     setImportResult(null);
 
     try {
-      const res = await fetch("/api/admin/import-prompts", { method: "DELETE" });
+      const res = await appFetch("/api/admin/import-prompts", { method: "DELETE" });
       const data = await res.json();
 
       if (!res.ok) {
@@ -247,8 +248,8 @@ export function PromptsManagement({ aiSearchEnabled, promptsWithoutEmbeddings, t
     setEmbeddingProgress(null);
 
     try {
-      const url = regenerate ? "/api/admin/embeddings?regenerate=true" : "/api/admin/embeddings";
-      const res = await fetch(url, { method: "POST" });
+      const url = withBasePath(regenerate ? "/api/admin/embeddings?regenerate=true" : "/api/admin/embeddings");
+      const res = await appFetch(url, { method: "POST" });
 
       if (!res.ok) {
         const data = await res.json();
@@ -310,7 +311,7 @@ export function PromptsManagement({ aiSearchEnabled, promptsWithoutEmbeddings, t
     setRelatedProgress(null);
 
     try {
-      const res = await fetch("/api/admin/related-prompts", { method: "POST" });
+      const res = await appFetch("/api/admin/related-prompts", { method: "POST" });
 
       if (!res.ok) {
         const data = await res.json();
@@ -366,8 +367,8 @@ export function PromptsManagement({ aiSearchEnabled, promptsWithoutEmbeddings, t
     setSlugProgress(null);
 
     try {
-      const url = regenerate ? "/api/admin/slugs?regenerate=true" : "/api/admin/slugs";
-      const res = await fetch(url, { method: "POST" });
+      const url = withBasePath(regenerate ? "/api/admin/slugs?regenerate=true" : "/api/admin/slugs");
+      const res = await appFetch(url, { method: "POST" });
 
       if (!res.ok) {
         const data = await res.json();

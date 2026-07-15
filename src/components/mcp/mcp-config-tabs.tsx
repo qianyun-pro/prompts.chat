@@ -1,5 +1,6 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -197,7 +198,7 @@ export function McpConfigTabs({ baseUrl, queryParams, className, mode, onModeCha
   };
 
   const base = baseUrl || (typeof window !== "undefined" ? window.location.origin : "https://prompts.chat");
-  const mcpUrl = queryParams ? `${base}/api/mcp?${queryParams}` : `${base}/api/mcp`;
+  const mcpUrl = `${base}${withBasePath(queryParams ? `/api/mcp?${queryParams}` : "/api/mcp")}`;
   
   // Full config with actual API key (for copying)
   const config = getConfig(selectedClient, selectedMode, mcpUrl, apiKey, queryParams);

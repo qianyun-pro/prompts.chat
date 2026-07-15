@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Languages, Loader2 } from "lucide-react";
@@ -53,7 +54,7 @@ export function TranslateButton({ content, onTranslate, isLoggedIn }: TranslateB
     setIsTranslating(true);
     try {
       const targetLanguage = localeToLanguage[locale] || locale;
-      const response = await fetch("/api/prompts/translate", {
+      const response = await appFetch("/api/prompts/translate", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

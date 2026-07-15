@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useRef, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { ImagePlus, Loader2, Upload, Link, X } from "lucide-react";
@@ -47,7 +48,7 @@ export function AddExampleDialog({
   const isVideoType = promptType === "VIDEO";
 
   useEffect(() => {
-    fetch("/api/config/storage")
+    appFetch("/api/config/storage")
       .then((res) => res.json())
       .then((data) => setUploadEnabled(data.mode !== "url"))
       .catch(() => setUploadEnabled(false));
@@ -87,7 +88,7 @@ export function AddExampleDialog({
       const formData = new FormData();
       formData.append("file", file);
 
-      const response = await fetch("/api/upload", {
+      const response = await appFetch("/api/upload", {
         method: "POST",
         body: formData,
       });
@@ -115,7 +116,7 @@ export function AddExampleDialog({
     setIsLoading(true);
 
     try {
-      const res = await fetch(`/api/prompts/${promptId}/examples`, {
+      const res = await appFetch(`/api/prompts/${promptId}/examples`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

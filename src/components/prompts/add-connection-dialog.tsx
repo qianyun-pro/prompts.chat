@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Search, Link2, Loader2 } from "lucide-react";
@@ -58,7 +59,7 @@ export function AddConnectionDialog({
     const searchPrompts = async () => {
       setIsSearching(true);
       try {
-        const res = await fetch(
+        const res = await appFetch(
           `/api/prompts/search?q=${encodeURIComponent(debouncedQuery)}&limit=10&ownerOnly=true`
         );
         if (res.ok) {
@@ -93,7 +94,7 @@ export function AddConnectionDialog({
       const sourceId = connectionType === "previous" ? selectedPrompt.id : promptId;
       const targetId = connectionType === "previous" ? promptId : selectedPrompt.id;
 
-      const res = await fetch(`/api/prompts/${sourceId}/connections`, {
+      const res = await appFetch(`/api/prompts/${sourceId}/connections`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

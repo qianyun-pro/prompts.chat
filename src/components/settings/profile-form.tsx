@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -140,7 +141,7 @@ export function ProfileForm({ user, showVerifiedSection = false }: ProfileFormPr
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/user/profile", {
+      const response = await appFetch("/api/user/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),

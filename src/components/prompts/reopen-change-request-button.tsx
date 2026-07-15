@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -23,7 +24,7 @@ export function ReopenChangeRequestButton({ changeRequestId, promptId }: ReopenC
     setIsLoading(true);
 
     try {
-      const response = await fetch(`/api/prompts/${promptId}/changes/${changeRequestId}`, {
+      const response = await appFetch(`/api/prompts/${promptId}/changes/${changeRequestId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "PENDING" }),

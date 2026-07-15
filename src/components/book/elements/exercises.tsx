@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useCallback } from "react";
 import { useLocale } from "next-intl";
 import { Check, X, RefreshCw, Lightbulb, ChevronRight, Loader2 } from "lucide-react";
@@ -88,7 +89,7 @@ export function FillInTheBlank({
     setError(null);
     
     try {
-      const res = await fetch("/api/book/demo", {
+      const res = await appFetch("/api/book/demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

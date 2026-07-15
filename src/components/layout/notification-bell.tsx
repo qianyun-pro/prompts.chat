@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -56,7 +57,7 @@ export function NotificationBell() {
 
     const fetchNotifications = async () => {
       try {
-        const response = await fetch("/api/user/notifications");
+        const response = await appFetch("/api/user/notifications");
         if (response.ok) {
           const data = await response.json();
           setNotifications(data);
@@ -79,13 +80,13 @@ export function NotificationBell() {
 
   const handleMarkAsRead = async (notificationIds?: string[]) => {
     try {
-      await fetch("/api/user/notifications", {
+      await appFetch("/api/user/notifications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ notificationIds }),
       });
       // Refresh notifications
-      const response = await fetch("/api/user/notifications");
+      const response = await appFetch("/api/user/notifications");
       if (response.ok) {
         const data = await response.json();
         setNotifications(data);

@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { Trophy, Medal, Award, BarChart3, TrendingUp } from "lucide-react";
@@ -159,9 +160,9 @@ export function PromptmastersContent({ translations }: PromptmastersContentProps
     async function fetchLeaderboards() {
       try {
         const [allRes, monthRes, weekRes] = await Promise.all([
-          fetch("/api/leaderboard?period=all"),
-          fetch("/api/leaderboard?period=month"),
-          fetch("/api/leaderboard?period=week"),
+          appFetch("/api/leaderboard?period=all"),
+          appFetch("/api/leaderboard?period=month"),
+          appFetch("/api/leaderboard?period=week"),
         ]);
 
         if (allRes.ok) setAllTime(await allRes.json());

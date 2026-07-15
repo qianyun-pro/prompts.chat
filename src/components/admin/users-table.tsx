@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
@@ -96,7 +97,7 @@ export function UsersTable() {
         ...(search && { search }),
         ...(filter !== "all" && { filter }),
       });
-      const res = await fetch(`/api/admin/users?${params}`);
+      const res = await appFetch(`/api/admin/users?${params}`);
       const data = await res.json();
 
       if (!res.ok) {
@@ -129,7 +130,7 @@ export function UsersTable() {
 
   const handleRoleChange = async (userId: string, newRole: "ADMIN" | "USER") => {
     try {
-      const res = await fetch(`/api/admin/users/${userId}`, {
+      const res = await appFetch(`/api/admin/users/${userId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ role: newRole }),
@@ -146,7 +147,7 @@ export function UsersTable() {
 
   const handleVerifyToggle = async (userId: string, verified: boolean) => {
     try {
-      const res = await fetch(`/api/admin/users/${userId}`, {
+      const res = await appFetch(`/api/admin/users/${userId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ verified }),
@@ -164,7 +165,7 @@ export function UsersTable() {
 
   const handleFlagToggle = async (userId: string, flagged: boolean) => {
     try {
-      const res = await fetch(`/api/admin/users/${userId}`, {
+      const res = await appFetch(`/api/admin/users/${userId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ flagged, flaggedReason: flagged ? "Unusual activity" : null }),
@@ -185,7 +186,7 @@ export function UsersTable() {
 
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/users/${deleteUserId}`, {
+      const res = await appFetch(`/api/admin/users/${deleteUserId}`, {
         method: "DELETE",
       });
 
@@ -212,7 +213,7 @@ export function UsersTable() {
 
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/users/${editCreditsUser.id}`, {
+      const res = await appFetch(`/api/admin/users/${editCreditsUser.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dailyGenerationLimit: newCreditLimit }),

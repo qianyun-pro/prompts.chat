@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useCallback } from "react";
 import { Play, Copy, Check, Loader2, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -101,7 +102,7 @@ export function PromptBuilder({
     setResponse(null);
 
     try {
-      const res = await fetch("/api/book/demo", {
+      const res = await appFetch("/api/book/demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -286,7 +287,7 @@ export function PromptAnalyzer({
     setAnalysis(null);
 
     try {
-      const res = await fetch("/api/book/demo", {
+      const res = await appFetch("/api/book/demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

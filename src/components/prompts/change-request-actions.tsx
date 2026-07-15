@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -27,7 +28,7 @@ export function ChangeRequestActions({ changeRequestId, promptId }: ChangeReques
     setAction(selectedAction);
 
     try {
-      const response = await fetch(`/api/prompts/${promptId}/changes/${changeRequestId}`, {
+      const response = await appFetch(`/api/prompts/${promptId}/changes/${changeRequestId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -165,7 +166,7 @@ export function WebhooksTable({ webhooks: initialWebhooks }: WebhooksTableProps)
   const handleCreate = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/admin/webhooks", {
+      const response = await appFetch("/api/admin/webhooks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -192,7 +193,7 @@ export function WebhooksTable({ webhooks: initialWebhooks }: WebhooksTableProps)
     if (!editingWebhook) return;
     setIsLoading(true);
     try {
-      const response = await fetch(`/api/admin/webhooks/${editingWebhook.id}`, {
+      const response = await appFetch(`/api/admin/webhooks/${editingWebhook.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -221,7 +222,7 @@ export function WebhooksTable({ webhooks: initialWebhooks }: WebhooksTableProps)
   const handleDelete = async (id: string) => {
     if (!confirm(t("deleteConfirm"))) return;
     try {
-      const response = await fetch(`/api/admin/webhooks/${id}`, {
+      const response = await appFetch(`/api/admin/webhooks/${id}`, {
         method: "DELETE",
       });
 
@@ -236,7 +237,7 @@ export function WebhooksTable({ webhooks: initialWebhooks }: WebhooksTableProps)
 
   const handleToggleEnabled = async (webhook: WebhookConfig) => {
     try {
-      const response = await fetch(`/api/admin/webhooks/${webhook.id}`, {
+      const response = await appFetch(`/api/admin/webhooks/${webhook.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isEnabled: !webhook.isEnabled }),
@@ -256,7 +257,7 @@ export function WebhooksTable({ webhooks: initialWebhooks }: WebhooksTableProps)
 
   const handleTest = async (webhook: WebhookConfig) => {
     try {
-      const response = await fetch(`/api/admin/webhooks/${webhook.id}/test`, {
+      const response = await appFetch(`/api/admin/webhooks/${webhook.id}/test`, {
         method: "POST",
       });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Bell, BellOff, Loader2 } from "lucide-react";
@@ -26,7 +27,7 @@ export function SubscribeButton({ categoryId, categoryName, initialSubscribed, i
 
     try {
       const method = isSubscribed ? "DELETE" : "POST";
-      const response = await fetch(`/api/categories/${categoryId}/subscribe`, {
+      const response = await appFetch(`/api/categories/${categoryId}/subscribe`, {
         method,
       });
 

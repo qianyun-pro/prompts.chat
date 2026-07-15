@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useRef, useEffect, useImperativeHandle, forwardRef } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowUp, Loader2, Sparkles, X, ChevronRight, Bot } from "lucide-react";
@@ -140,7 +141,7 @@ export const PromptBuilder = forwardRef<PromptBuilderHandle, PromptBuilderProps>
     const assistantMessageId = crypto.randomUUID();
 
     try {
-      const response = await fetch("/api/prompt-builder/chat", {
+      const response = await appFetch("/api/prompt-builder/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

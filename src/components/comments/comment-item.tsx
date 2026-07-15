@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -135,7 +136,7 @@ export function CommentItem({
     setIsVoting(true);
 
     try {
-      const response = await fetch(
+      const response = await appFetch(
         `/api/prompts/${promptId}/comments/${comment.id}/vote`,
         {
           method: "POST",
@@ -163,7 +164,7 @@ export function CommentItem({
     setIsDeleting(true);
 
     try {
-      const response = await fetch(
+      const response = await appFetch(
         `/api/prompts/${promptId}/comments/${comment.id}`,
         { method: "DELETE" }
       );
@@ -186,7 +187,7 @@ export function CommentItem({
     setIsFlagging(true);
 
     try {
-      const response = await fetch(
+      const response = await appFetch(
         `/api/prompts/${promptId}/comments/${comment.id}/flag`,
         { method: "POST" }
       );

@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -35,7 +36,7 @@ export function DismissChangeRequestButton({ changeRequestId, promptId }: Dismis
     setIsLoading(true);
 
     try {
-      const response = await fetch(`/api/prompts/${promptId}/changes/${changeRequestId}`, {
+      const response = await appFetch(`/api/prompts/${promptId}/changes/${changeRequestId}`, {
         method: "DELETE",
       });
 

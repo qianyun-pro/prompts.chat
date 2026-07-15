@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -57,7 +58,7 @@ export function DelistBanner({ promptId, delistReason, isOwner, isDeleted = fals
     setError(null);
 
     try {
-      const response = await fetch(`/api/prompts/${promptId}`, {
+      const response = await appFetch(`/api/prompts/${promptId}`, {
         method: "DELETE",
       });
 
@@ -80,7 +81,7 @@ export function DelistBanner({ promptId, delistReason, isOwner, isDeleted = fals
     setError(null);
 
     try {
-      const response = await fetch("/api/reports", {
+      const response = await appFetch("/api/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

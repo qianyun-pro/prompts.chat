@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Copy, Eye, EyeOff, RefreshCw, Trash2, Key, Loader2 } from "lucide-react";
@@ -45,7 +46,7 @@ export function ApiKeySettings({
   const generateKey = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/user/api-key", {
+      const response = await appFetch("/api/user/api-key", {
         method: "POST",
       });
       if (!response.ok) throw new Error("Failed to generate API key");
@@ -63,7 +64,7 @@ export function ApiKeySettings({
   const regenerateKey = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/user/api-key", {
+      const response = await appFetch("/api/user/api-key", {
         method: "POST",
       });
       if (!response.ok) throw new Error("Failed to regenerate API key");
@@ -81,7 +82,7 @@ export function ApiKeySettings({
   const revokeKey = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/user/api-key", {
+      const response = await appFetch("/api/user/api-key", {
         method: "DELETE",
       });
       if (!response.ok) throw new Error("Failed to revoke API key");
@@ -97,7 +98,7 @@ export function ApiKeySettings({
 
   const updatePublicDefault = async (value: boolean) => {
     try {
-      const response = await fetch("/api/user/api-key", {
+      const response = await appFetch("/api/user/api-key", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mcpPromptsPublicByDefault: value }),

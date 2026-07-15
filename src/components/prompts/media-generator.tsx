@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, Wand2, Upload, ChevronDown, AlertCircle, CheckCircle2 } from "lucide-react";
@@ -105,7 +106,7 @@ export function MediaGenerator({
   useEffect(() => {
     async function fetchModels() {
       try {
-        const response = await fetch("/api/media-generate");
+        const response = await appFetch("/api/media-generate");
         if (response.ok) {
           const data = await response.json();
           const relevantModels = mediaType === "IMAGE" 
@@ -146,7 +147,7 @@ export function MediaGenerator({
     setStatusKey("connecting");
 
     try {
-      const response = await fetch("/api/media-generate", {
+      const response = await appFetch("/api/media-generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -191,7 +192,7 @@ export function MediaGenerator({
 
         const pollStatus = async () => {
           try {
-            const statusResponse = await fetch(
+            const statusResponse = await appFetch(
               `/api/media-generate/status?provider=${provider}&token=${encodeURIComponent(socketAccessToken)}`
             );
             

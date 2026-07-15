@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -940,8 +941,8 @@ export function PromptConnections({
     try {
       // Fetch both regular connections and full flow
       const [connRes, flowRes] = await Promise.all([
-        fetch(`/api/prompts/${promptId}/connections`, { cache: "no-store" }),
-        fetch(`/api/prompts/${promptId}/flow`, { cache: "no-store" }),
+        appFetch(`/api/prompts/${promptId}/connections`, { cache: "no-store" }),
+        appFetch(`/api/prompts/${promptId}/flow`, { cache: "no-store" }),
       ]);
       
       if (connRes.ok) {
@@ -981,12 +982,12 @@ export function PromptConnections({
       // Delete each connection via API
       for (const edge of edgesToDelete) {
         // We need to find the connection ID - fetch connections for the source prompt
-        const res = await fetch(`/api/prompts/${edge.source}/connections`, { cache: "no-store" });
+        const res = await appFetch(`/api/prompts/${edge.source}/connections`, { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
           const conn = data.outgoing?.find((c: OutgoingConnection) => c.targetId === edge.target);
           if (conn) {
-            await fetch(`/api/prompts/${edge.source}/connections/${conn.id}`, {
+            await appFetch(`/api/prompts/${edge.source}/connections/${conn.id}`, {
               method: "DELETE",
               cache: "no-store",
             });
@@ -1004,7 +1005,7 @@ export function PromptConnections({
 
   const handleDeleteConnection = useCallback(async (connectionId: string) => {
     try {
-      const res = await fetch(
+      const res = await appFetch(
         `/api/prompts/${promptId}/connections/${connectionId}`,
         { method: "DELETE", cache: "no-store" }
       );

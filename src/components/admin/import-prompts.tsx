@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -47,7 +48,7 @@ export function ImportPrompts() {
     setResult(null);
 
     try {
-      const res = await fetch("/api/admin/import-prompts", {
+      const res = await appFetch("/api/admin/import-prompts", {
         method: "POST",
       });
 
@@ -79,7 +80,7 @@ export function ImportPrompts() {
     setResult(null);
 
     try {
-      const res = await fetch("/api/admin/import-prompts", {
+      const res = await appFetch("/api/admin/import-prompts", {
         method: "DELETE",
       });
 

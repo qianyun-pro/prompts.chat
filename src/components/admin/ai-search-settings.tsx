@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch, withBasePath } from "@/lib/base-path";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -33,8 +34,8 @@ export function AISearchSettings({ enabled, promptsWithoutEmbeddings, totalPromp
     setProgress(null);
 
     try {
-      const url = regenerate ? "/api/admin/embeddings?regenerate=true" : "/api/admin/embeddings";
-      const response = await fetch(url, {
+      const url = withBasePath(regenerate ? "/api/admin/embeddings?regenerate=true" : "/api/admin/embeddings");
+      const response = await appFetch(url, {
         method: "POST",
       });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useEffect, useCallback } from "react";
 import { Play, Loader2, Trophy, Clock, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -84,7 +85,7 @@ export function PromptChallenge({
     setError(null);
 
     try {
-      const res = await fetch("/api/book/demo", {
+      const res = await appFetch("/api/book/demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -408,7 +409,7 @@ export function BeforeAfterEditor({
     setComparison(null);
 
     try {
-      const res = await fetch("/api/book/demo", {
+      const res = await appFetch("/api/book/demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

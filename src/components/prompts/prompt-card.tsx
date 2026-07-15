@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch, withBasePath } from "@/lib/base-path";
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
@@ -155,9 +156,9 @@ export function PromptCard({ prompt, showPinButton = false, isPinned = false }: 
   const handleDownloadSkill = async () => {
     // Download .skill zip for skills
     const base = prompt.slug ? `${prompt.id}_${prompt.slug}` : prompt.id;
-    const url = `/api/prompts/${base}/skill`;
+    const url = withBasePath(`/api/prompts/${base}/skill`);
     try {
-      const response = await fetch(url);
+      const response = await appFetch(url);
       if (!response.ok) throw new Error("Failed to fetch");
       const blob = await response.blob();
       const downloadUrl = URL.createObjectURL(blob);

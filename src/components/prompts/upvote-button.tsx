@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -60,7 +61,7 @@ export function UpvoteButton({
 
     try {
       const method = isVoted ? "DELETE" : "POST";
-      const response = await fetch(`/api/prompts/${promptId}/vote`, {
+      const response = await appFetch(`/api/prompts/${promptId}/vote`, {
         method,
       });
 

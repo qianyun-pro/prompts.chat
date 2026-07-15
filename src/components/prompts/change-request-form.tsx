@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -67,7 +68,7 @@ export function ChangeRequestForm({ promptId, currentContent, currentTitle, prom
     setIsLoading(true);
 
     try {
-      const response = await fetch(`/api/prompts/${promptId}/changes`, {
+      const response = await appFetch(`/api/prompts/${promptId}/changes`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

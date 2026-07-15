@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const SCOPED_FILES = [
@@ -37,6 +37,20 @@ const ROOT_RELATIVE_RESOURCE_PATTERNS = [
 
 function readSource(relativePath: string): string {
   return readFileSync(resolve(process.cwd(), relativePath), "utf8");
+}
+
+function componentSourceFiles(directory = resolve(process.cwd(), "src/components")): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = resolve(directory, entry.name);
+
+    if (entry.isDirectory()) return componentSourceFiles(path);
+    if (!/\.tsx?$/.test(entry.name)) return [];
+
+    const relativePath = relative(process.cwd(), path).replaceAll("\\", "/");
+    return relativePath === "src/components/developers/embed-examples.ts"
+      ? []
+      : [relativePath];
+  });
 }
 
 describe("subpath source guard", () => {
@@ -151,6 +165,30 @@ describe("subpath source guard", () => {
           const line = source.slice(0, match.index).split(/\r?\n/).length;
           return `${relativePath}:${line}`;
         }
+      );
+    });
+
+    expect(violations, violations.join("\n")).toEqual([]);
+  });
+
+  it("does not use root-relative browser API URLs in components", () => {
+    const rootApiUrl = `["'\\\`]\\/api(?:\\/|\\?|["'\\\`])`;
+    const patterns = [
+      new RegExp(`\\bfetch\\s*\\(\\s*${rootApiUrl}`, "g"),
+      new RegExp(`\\bnew\\s+EventSource\\s*\\(\\s*${rootApiUrl}`, "g"),
+      new RegExp(
+        `\\b(?:const|let|var)\\s+\\w+\\s*=\\s*(?:${rootApiUrl}|[^;?()]+?\\?\\s*${rootApiUrl})`,
+        "g"
+      ),
+    ];
+    const violations = componentSourceFiles().flatMap((relativePath) => {
+      const source = readSource(relativePath);
+      return patterns.flatMap((pattern) =>
+        Array.from(source.matchAll(pattern), (match) => {
+          const lineNumber = source.slice(0, match.index).split(/\r?\n/).length;
+          const line = source.split(/\r?\n/)[lineNumber - 1];
+          return `${relativePath}:${lineNumber}: ${line.trim()}`;
+        })
       );
     });
 

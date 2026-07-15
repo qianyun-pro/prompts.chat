@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Flag, Loader2 } from "lucide-react";
@@ -48,7 +49,7 @@ export function ReportPromptDialog({ promptId, isLoggedIn }: ReportPromptDialogP
 
     setIsSubmitting(true);
     try {
-      const response = await fetch("/api/reports", {
+      const response = await appFetch("/api/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ promptId, reason, details }),

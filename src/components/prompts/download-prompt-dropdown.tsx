@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch, withBasePath } from "@/lib/base-path";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Download, FileText, FileCode, Check, Link } from "lucide-react";
@@ -42,7 +43,7 @@ export function DownloadPromptDropdown({ promptId, promptSlug, promptType }: Dow
   const handleDownload = async (format: "md" | "yml") => {
     const url = getFileUrl(format);
     try {
-      const response = await fetch(url);
+      const response = await appFetch(url);
       if (!response.ok) throw new Error("Failed to fetch");
       const content = await response.text();
       
@@ -76,9 +77,9 @@ export function DownloadPromptDropdown({ promptId, promptSlug, promptType }: Dow
 
   const handleDownloadSkill = async () => {
     const base = promptSlug ? `${promptId}_${promptSlug}` : promptId;
-    const url = `/api/prompts/${base}/skill`;
+    const url = withBasePath(`/api/prompts/${base}/skill`);
     try {
-      const response = await fetch(url);
+      const response = await appFetch(url);
       if (!response.ok) throw new Error("Failed to fetch");
       const blob = await response.blob();
       
@@ -99,9 +100,9 @@ export function DownloadPromptDropdown({ promptId, promptSlug, promptType }: Dow
   };
 
   const handleDownloadTasteMd = async () => {
-    const url = `/api/prompts/${promptSlug ? `${promptId}_${promptSlug}` : promptId}/raw`;
+    const url = withBasePath(`/api/prompts/${promptSlug ? `${promptId}_${promptSlug}` : promptId}/raw`);
     try {
-      const response = await fetch(url);
+      const response = await appFetch(url);
       if (!response.ok) throw new Error("Failed to fetch");
       const content = await response.text();
       

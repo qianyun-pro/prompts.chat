@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useMemo, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
@@ -71,7 +72,7 @@ export function McpServerPopup({
   // Fetch API key only when popup is opened and user is logged in
   useEffect(() => {
     if (isOpen && session?.user && !apiKey) {
-      fetch("/api/user/api-key")
+      appFetch("/api/user/api-key")
         .then((res) => res.json())
         .then((data) => {
           if (data.apiKey) {

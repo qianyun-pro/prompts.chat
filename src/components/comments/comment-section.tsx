@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { MessageSquare, Loader2 } from "lucide-react";
@@ -52,7 +53,7 @@ export function CommentSection({
 
   const fetchComments = async () => {
     try {
-      const response = await fetch(`/api/prompts/${promptId}/comments`);
+      const response = await appFetch(`/api/prompts/${promptId}/comments`);
       if (!response.ok) {
         throw new Error("Failed to fetch comments");
       }

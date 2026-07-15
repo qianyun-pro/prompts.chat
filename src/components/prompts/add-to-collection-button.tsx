@@ -1,5 +1,6 @@
 "use client";
 
+import { appFetch } from "@/lib/base-path";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Bookmark, Check, Loader2 } from "lucide-react";
@@ -33,7 +34,7 @@ export function AddToCollectionButton({
 
     try {
       if (inCollection) {
-        const res = await fetch(`/api/collection?promptId=${promptId}`, {
+        const res = await appFetch(`/api/collection?promptId=${promptId}`, {
           method: "DELETE",
         });
 
@@ -44,7 +45,7 @@ export function AddToCollectionButton({
           setTimeout(() => setShowTooltip(false), 2000);
         }
       } else {
-        const res = await fetch("/api/collection", {
+        const res = await appFetch("/api/collection", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ promptId }),
