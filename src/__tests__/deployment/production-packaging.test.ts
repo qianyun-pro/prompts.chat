@@ -70,13 +70,24 @@ describe("project-scoped operational scripts", () => {
     expect(smoke).toContain("'\"database\":\"connected\"'");
     expect(smoke).toContain('"$BASE/login"');
     expect(smoke).toContain('register_headers=$(curl -ksS -D - -o /dev/null "$BASE/register"');
+    expect(smoke).toContain('"/prompts/"|"$ORIGIN/prompts/")');
     expect(smoke).toContain("grep -Eq '^HTTP/[^ ]+ 30[12378]'");
     expect(smoke).toContain("--max-redirs 1");
     expect(smoke).toContain('"$ORIGIN/prompts/login"');
     expect(smoke).toContain("registration_disabled");
     expect(smoke).toContain('"$ORIGIN/api/health"');
-    expect(smoke).toContain("/prompts/_next/static/");
+    expect(smoke).toContain("/prompts/_next/static/[A-Za-z0-9_./-]+\\.(js|css)");
     expect(smoke).toContain("asset_code=$(curl -ksS -o /dev/null -w '%{http_code}'");
     expect(smoke).toContain('[ "$asset_code" = 200 ]');
+  });
+
+  it("reloads the website nginx master and stops only this Compose project on rollback", () => {
+    const rollback = readSource("ops/rollback.sh");
+
+    expect(rollback).toContain("nginx: master process /usr/sbin/nginx");
+    expect(rollback).toContain('kill -HUP "$WEB_NGINX_MASTER"');
+    expect(rollback).not.toContain("nginx -s reload");
+    expect(rollback).toContain("docker compose -p prompts-chat");
+    expect(rollback).not.toMatch(/docker\s+(?:compose\s+)?(?:down|rm|volume)/);
   });
 });

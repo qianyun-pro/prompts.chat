@@ -197,6 +197,13 @@ sudo test -f "$BACKUP"
   echo 'Nginx backup and live directories are not on one filesystem' >&2
   exit 1
 }
+WEB_NGINX_MASTER=$(ps -eo pid=,ppid=,args= | awk '
+  $2 == 1 && index($0, "nginx: master process /usr/sbin/nginx -g daemon on; master_process on;") { print $1 }
+')
+case "$WEB_NGINX_MASTER" in
+  ""|*"
+"*) echo 'could not identify exactly one website nginx master' >&2; exit 1 ;;
+esac
 
 CANDIDATE=
 RESTORE=
@@ -210,7 +217,7 @@ restore_recorded_nginx() {
   sudo mv -fT -- "$RESTORE" /etc/nginx/sites-enabled/wucodex
   RESTORE=
   sudo nginx -t
-  sudo nginx -s reload
+  sudo kill -HUP "$WEB_NGINX_MASTER"
 }
 trap cleanup_nginx_candidates EXIT
 trap 'exit 130' HUP INT TERM
@@ -233,7 +240,7 @@ sudo chmod 0644 "$CANDIDATE"
 sudo mv -fT -- "$CANDIDATE" /etc/nginx/sites-enabled/wucodex
 CANDIDATE=
 if sudo nginx -t; then
-  sudo nginx -s reload
+  sudo kill -HUP "$WEB_NGINX_MASTER"
 else
   restore_recorded_nginx
   exit 1

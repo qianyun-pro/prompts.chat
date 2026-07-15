@@ -12,7 +12,11 @@ grep -q '"database":"connected"' "$tmp/health"
 [ "$(curl -ksS -o /dev/null -w '%{http_code}' "$BASE/login")" = 200 ]
 redirect_headers=$(curl -ksSI "$ORIGIN/prompts" | tr -d '\r')
 printf '%s\n' "$redirect_headers" | grep -Eq '^HTTP/[^ ]+ 30[78]'
-printf '%s\n' "$redirect_headers" | grep -Eiq '^location: /prompts/'
+redirect_target=$(printf '%s\n' "$redirect_headers" | awk 'tolower($1) == "location:" { print $2; exit }')
+case "$redirect_target" in
+  "/prompts/"|"$ORIGIN/prompts/") ;;
+  *) echo "root subpath did not redirect to /prompts/" >&2; exit 1 ;;
+esac
 
 register_headers=$(curl -ksS -D - -o /dev/null "$BASE/register" | tr -d '\r')
 printf '%s\n' "$register_headers" | grep -Eq '^HTTP/[^ ]+ 30[12378]'
@@ -35,7 +39,7 @@ if curl -ksS "$ORIGIN/api/health" | grep -q '"database":"connected"'; then
   exit 1
 fi
 
-assets=$(grep -oE '/prompts/_next/static/[^" ]+' "$tmp/home" | sort -u)
+assets=$(grep -oE '/prompts/_next/static/[A-Za-z0-9_./-]+\.(js|css)' "$tmp/home" | sort -u)
 [ -n "$assets" ]
 printf '%s\n' "$assets" | while IFS= read -r asset; do
   asset_code=$(curl -ksS -o /dev/null -w '%{http_code}' "$ORIGIN$asset")
