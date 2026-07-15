@@ -38,6 +38,9 @@ stamp=$(date -u +%Y%m%dT%H%M%SZ)
 backup=/etc/nginx/backups/prompts-chat/wucodex.$stamp
 sudo install -d -o root -g root -m 0700 /etc/nginx/backups/prompts-chat
 sudo install -o root -g root -m 0644 /etc/nginx/sites-enabled/wucodex "$backup"
+printf '%s\n' "$backup" | sudo tee /opt/prompts-chat/baseline/nginx-backup-path >/dev/null
+sudo chown root:root /opt/prompts-chat/baseline/nginx-backup-path
+sudo chmod 0600 /opt/prompts-chat/baseline/nginx-backup-path
 printf '%s\n' "$backup"
 ```
 
@@ -152,15 +155,7 @@ sudo stat -c '%U:%G %a %s %n' "$dump"
 
 The dump must be non-empty, list successfully, and have mode `0600`.
 
-## 5. Prepare and install the Nginx candidate
-
-Copy the exact live file to a candidate and edit only the candidate:
-
-```sh
-candidate=/tmp/wucodex.prompts.candidate
-sudo cp /etc/nginx/sites-enabled/wucodex "$candidate"
-sudoedit "$candidate"
-```
+## 5. Prepare and atomically install the Nginx candidate
 
 Insert this block immediately before the existing root location:
 
@@ -181,24 +176,72 @@ location ^~ /prompts/ {
 }
 ```
 
-If `sudo nginx -T 2>&1 | grep -q 'connection_upgrade'` does not find an existing definition, use `proxy_set_header Connection "upgrade";` for the final line instead. Require the diff to show only that location block:
+If `sudo nginx -T 2>&1 | grep -q 'connection_upgrade'` does not find an existing definition, use `proxy_set_header Connection "upgrade";` for the final line instead.
+
+Run the following block as one shell operation. It reloads the recorded backup path from disk, resolves it, requires it to remain inside `/etc/nginx/backups/prompts-chat`, and checks that it is a regular file. The candidate is a random, root-owned mode-`0600` file in the protected backup directory; no predictable file is created under `/tmp`. After editing, review the displayed diff and type `INSTALL` only if it contains exactly the location block above. The final `mv` is atomic because candidate, backup, and live file are on the same `/etc/nginx` filesystem.
 
 ```sh
-sudo diff -u /etc/nginx/sites-enabled/wucodex "$candidate"
-```
+set -eu
+BACKUP=$(sudo cat /opt/prompts-chat/baseline/nginx-backup-path)
+case "$BACKUP" in
+  /*) ;;
+  *) echo 'recorded Nginx backup path is not absolute' >&2; exit 1 ;;
+esac
+BACKUP=$(sudo realpath -- "$BACKUP")
+case "$BACKUP" in
+  /etc/nginx/backups/prompts-chat/*) ;;
+  *) echo 'recorded Nginx backup escaped the protected directory' >&2; exit 1 ;;
+esac
+sudo test -f "$BACKUP"
+[ "$(sudo stat -c %d /etc/nginx/backups/prompts-chat)" = "$(sudo stat -c %d /etc/nginx/sites-enabled)" ] || {
+  echo 'Nginx backup and live directories are not on one filesystem' >&2
+  exit 1
+}
 
-Use the `backup` path recorded in step 1. Install the candidate, validate the complete Nginx configuration, reload only after success, and immediately restore the backup if validation fails:
+CANDIDATE=
+RESTORE=
+cleanup_nginx_candidates() {
+  [ -z "$CANDIDATE" ] || sudo rm -f -- "$CANDIDATE"
+  [ -z "$RESTORE" ] || sudo rm -f -- "$RESTORE"
+}
+restore_recorded_nginx() {
+  RESTORE=$(sudo mktemp /etc/nginx/backups/prompts-chat/.wucodex.restore.XXXXXX)
+  sudo install -o root -g root -m 0644 "$BACKUP" "$RESTORE"
+  sudo mv -fT -- "$RESTORE" /etc/nginx/sites-enabled/wucodex
+  RESTORE=
+  sudo nginx -t
+  sudo nginx -s reload
+}
+trap cleanup_nginx_candidates EXIT
+trap 'exit 130' HUP INT TERM
 
-```sh
-sudo install -o root -g root -m 0644 "$candidate" /etc/nginx/sites-enabled/wucodex
+CANDIDATE=$(sudo mktemp /etc/nginx/backups/prompts-chat/.wucodex.candidate.XXXXXX)
+sudo install -o root -g root -m 0600 /etc/nginx/sites-enabled/wucodex "$CANDIDATE"
+sudoedit "$CANDIDATE"
+diff_status=0
+sudo diff -u /etc/nginx/sites-enabled/wucodex "$CANDIDATE" || diff_status=$?
+[ "$diff_status" -eq 1 ] || {
+  echo 'candidate diff failed or contains no change' >&2
+  exit 1
+}
+printf 'Type INSTALL only if the diff contains exactly the approved /prompts block: '
+IFS= read -r approval
+[ "$approval" = INSTALL ] || { echo 'candidate installation cancelled' >&2; exit 1; }
+
+sudo chown root:root "$CANDIDATE"
+sudo chmod 0644 "$CANDIDATE"
+sudo mv -fT -- "$CANDIDATE" /etc/nginx/sites-enabled/wucodex
+CANDIDATE=
 if sudo nginx -t; then
   sudo nginx -s reload
 else
-  sudo install -o root -g root -m 0644 "$backup" /etc/nginx/sites-enabled/wucodex
-  sudo nginx -t
+  restore_recorded_nginx
   exit 1
 fi
-sudo /opt/prompts-chat/source/ops/smoke-test.sh https://wucodex.bbroot.com/prompts
+if ! sudo /opt/prompts-chat/source/ops/smoke-test.sh https://wucodex.bbroot.com/prompts; then
+  restore_recorded_nginx
+  exit 1
+fi
 ```
 
 ## 6. Prove old projects are unchanged
@@ -216,11 +259,11 @@ Success means every pre-existing container retains the same ID and `StartedAt`, 
 
 ## 7. Scoped rollback
 
-Pass the absolute timestamped backup path recorded in step 1:
+Reload the exact timestamped backup path recorded in step 1, then pass it to rollback. This block also works in a fresh shell:
 
 ```sh
-sudo /opt/prompts-chat/source/ops/rollback.sh \
-  /etc/nginx/backups/prompts-chat/wucodex.YYYYMMDDTHHMMSSZ
+BACKUP=$(sudo cat /opt/prompts-chat/baseline/nginx-backup-path)
+sudo /opt/prompts-chat/source/ops/rollback.sh "$BACKUP"
 ```
 
 Rollback restores only `/etc/nginx/sites-enabled/wucodex`, validates and reloads Nginx, then stops only Compose project `prompts-chat`. It does not remove the database volume, images, networks, or any other Compose project.

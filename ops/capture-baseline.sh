@@ -12,7 +12,7 @@ docker ps -q > "$tmp/container-ids.txt"
 : > "$tmp/containers.tsv"
 while IFS= read -r id; do
   [ -n "$id" ] || continue
-  docker inspect --format '{{.Id}}\t{{.Name}}\t{{.State.Status}}\t{{.State.StartedAt}}\t{{json .NetworkSettings.Ports}}' "$id" >> "$tmp/containers.tsv"
+  docker inspect --format '{{.Id}}{{"\t"}}{{.Name}}{{"\t"}}{{.State.Status}}{{"\t"}}{{.State.StartedAt}}{{"\t"}}{{json .NetworkSettings.Ports}}' "$id" >> "$tmp/containers.tsv"
 done < "$tmp/container-ids.txt"
 awk -F '\t' 'BEGIN { OFS="\t" } { sub(/^\//, "", $2); print }' "$tmp/containers.tsv" > "$tmp/normalized-containers.tsv"
 sort -k2 "$tmp/normalized-containers.tsv" > "$OUT/containers.tsv"
