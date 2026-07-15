@@ -10,6 +10,7 @@ const withMDX = createMDX({
 
 const nextConfig: NextConfig = {
   basePath: "/prompts",
+  skipTrailingSlashRedirect: true,
   pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"],
   reactCompiler: true,
   // Configure webpack for raw imports

@@ -30,7 +30,9 @@ describe("isolated production Compose package", () => {
 
   it("builds and checks the application under /prompts", () => {
     const dockerfile = readSource("docker/Dockerfile");
+    const nextConfig = readSource("next.config.ts");
 
+    expect(nextConfig).toContain("skipTrailingSlashRedirect: true");
     expect(dockerfile).toContain("ARG NEXT_PUBLIC_BASE_PATH=/prompts");
     expect(dockerfile).toContain("ENV NEXT_PUBLIC_BASE_PATH=$NEXT_PUBLIC_BASE_PATH");
     expect(dockerfile).toContain("COPY --from=builder --chown=nextjs:nodejs /app/scripts/init-admin.mjs ./scripts/init-admin.mjs");
