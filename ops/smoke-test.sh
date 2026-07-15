@@ -14,6 +14,15 @@ redirect_headers=$(curl -ksSI "$ORIGIN/prompts" | tr -d '\r')
 printf '%s\n' "$redirect_headers" | grep -Eq '^HTTP/[^ ]+ 30[78]'
 printf '%s\n' "$redirect_headers" | grep -Eiq '^location: /prompts/'
 
+register_headers=$(curl -ksS -D - -o /dev/null "$BASE/register" | tr -d '\r')
+printf '%s\n' "$register_headers" | grep -Eq '^HTTP/[^ ]+ 30[12378]'
+register_target=$(curl -ksS -L --max-redirs 1 -o /dev/null \
+  -w '%{url_effective}' "$BASE/register")
+case "$register_target" in
+  "$ORIGIN/prompts/login"|"$ORIGIN/prompts/login?"*|"$ORIGIN/prompts/login#"*) ;;
+  *) echo "registration did not redirect to /prompts/login" >&2; exit 1 ;;
+esac
+
 reg_code=$(curl -ksS -o "$tmp/register" -w '%{http_code}' \
   -H 'Content-Type: application/json' \
   -d '{"name":"Blocked User","username":"blocked_user","email":"blocked@example.com","password":"blocked-password-123"}' \

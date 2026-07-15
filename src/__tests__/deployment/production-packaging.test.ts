@@ -61,6 +61,10 @@ describe("project-scoped operational scripts", () => {
     expect(smoke).toContain('"$BASE/api/health"');
     expect(smoke).toContain("'\"database\":\"connected\"'");
     expect(smoke).toContain('"$BASE/login"');
+    expect(smoke).toContain('register_headers=$(curl -ksS -D - -o /dev/null "$BASE/register"');
+    expect(smoke).toContain("grep -Eq '^HTTP/[^ ]+ 30[12378]'");
+    expect(smoke).toContain("--max-redirs 1");
+    expect(smoke).toContain('"$ORIGIN/prompts/login"');
     expect(smoke).toContain("registration_disabled");
     expect(smoke).toContain('"$ORIGIN/api/health"');
     expect(smoke).toContain("/prompts/_next/static/");
