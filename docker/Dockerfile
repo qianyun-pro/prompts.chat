@@ -80,7 +80,7 @@ RUN npm install --no-save prisma@6.19 dotenv tsx@4.21.0
 
 # Copy entrypoint script
 COPY --chown=nextjs:nodejs docker/entrypoint.sh ./entrypoint.sh
-RUN chmod +x ./entrypoint.sh
+RUN sed -i 's/\r$//' ./entrypoint.sh && chmod +x ./entrypoint.sh
 
 ENV NODE_ENV=production
 ENV PORT=3000

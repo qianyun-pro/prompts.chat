@@ -35,6 +35,7 @@ describe("isolated production Compose package", () => {
     expect(dockerfile).toContain("ENV NEXT_PUBLIC_BASE_PATH=$NEXT_PUBLIC_BASE_PATH");
     expect(dockerfile).toContain("COPY --from=builder --chown=nextjs:nodejs /app/scripts/init-admin.mjs ./scripts/init-admin.mjs");
     expect(dockerfile).toContain("npm install --no-save prisma@6.19 dotenv tsx@4.21.0");
+    expect(dockerfile).toContain("sed -i 's/\\r$//' ./entrypoint.sh");
     expect(dockerfile).toContain("ENV NEXT_PUBLIC_BASE_PATH=/prompts");
     expect(dockerfile).toContain(
       "CMD curl -fsS http://localhost:3000/prompts/api/health || exit 1"
