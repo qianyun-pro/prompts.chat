@@ -19,9 +19,15 @@ command -v flock >/dev/null 2>&1 || fail 'flock is not installed'
 
 umask 077
 exec 9>"$LOCK_FILE"
-if ! flock -n 9; then
-  printf '%s\n' 'sync already running; skipping'
-  exit 0
+if flock -n -E 75 9; then
+  :
+else
+  status=$?
+  if [ "$status" -eq 75 ]; then
+    printf '%s\n' 'sync already running; skipping'
+    exit 0
+  fi
+  exit "$status"
 fi
 
 compose() {
@@ -37,7 +43,8 @@ db_health=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}
 [ "$db_health" = healthy ] || fail "database health is $db_health"
 
 count_prompts() {
-  count=$(compose exec -T db psql -U prompts -d prompts -tA -c 'SELECT count(*) FROM prompts;' | tr -d '[:space:]')
+  raw_count=$(compose exec -T db psql -U prompts -d prompts -tA -c 'SELECT count(*) FROM prompts;')
+  count=$(printf '%s' "$raw_count" | tr -d '[:space:]')
   case "$count" in
     ''|*[!0-9]*) fail "invalid prompt count: $count" ;;
   esac

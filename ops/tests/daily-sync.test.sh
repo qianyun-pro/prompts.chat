@@ -17,11 +17,17 @@ mkdir -p "$APP/source" "$BIN"
 
 cat > "$BIN/flock" <<'EOF'
 #!/bin/sh
-if [ "$#" -ne 2 ] || [ "$1" != -n ] || [ "$2" != 9 ]; then
+if [ "$#" -ne 4 ] || [ "$1" != -n ] || [ "$2" != -E ] || [ "$3" != 75 ] || [ "$4" != 9 ]; then
   printf 'unexpected flock call: %s\n' "$*" >&2
   exit 64
 fi
-[ "${FAKE_LOCK_BUSY:-0}" -eq 0 ]
+if [ "${FAKE_FLOCK_ERROR:-0}" -ne 0 ]; then
+  exit "$FAKE_FLOCK_ERROR"
+fi
+if [ "${FAKE_LOCK_BUSY:-0}" -ne 0 ]; then
+  exit 75
+fi
+exit 0
 EOF
 
 cat > "$BIN/docker" <<'EOF'
@@ -67,6 +73,9 @@ if is_prompt_count_call "$@"; then
     exit 64
   fi
   printf '%s\n' "$((index + 1))" > "$FAKE_COUNT_STATE"
+  if [ "$index" -eq 0 ]; then
+    exit "${FAKE_COUNT_EXIT:-0}"
+  fi
   exit 0
 fi
 
@@ -134,6 +143,8 @@ run_sync() {
   FAKE_DB_HEALTH=$3 \
   FAKE_LOCK_BUSY=$4 \
   FAKE_SEED_EXIT=${5:-0} \
+  FAKE_COUNT_EXIT=${6:-0} \
+  FAKE_FLOCK_ERROR=${7:-0} \
   FAKE_DOCKER_LOG="$LOG" \
   FAKE_COUNT_STATE="$COUNT_STATE" \
   FAKE_SEED_STATE="$SEED_STATE" \
@@ -171,6 +182,24 @@ fi
 assert_no_lifecycle_commands
 
 reset_fixture
+if output=$(run_sync 2028 2028 healthy 0 0 42 0 2>&1); then
+  echo 'prompt count failure was accepted' >&2
+  exit 1
+else
+  status=$?
+fi
+[ "$status" -eq 42 ] || {
+  printf 'prompt count failure returned status %s instead of 42\n' "$status" >&2
+  exit 1
+}
+if grep -q 'prisma db seed' "$LOG"; then
+  echo 'seed ran after prompt count failure' >&2
+  exit 1
+fi
+[ "$(cat "$COUNT_STATE")" -eq 1 ]
+assert_no_lifecycle_commands
+
+reset_fixture
 if output=$(run_sync 2028 2028 healthy 0 23 2>&1); then
   echo 'seed failure was accepted' >&2
   exit 1
@@ -197,6 +226,24 @@ assert_no_lifecycle_commands
 reset_fixture
 output=$(run_sync 2028 2031 healthy 1)
 printf '%s\n' "$output" | grep -q 'sync already running; skipping'
+[ ! -s "$LOG" ]
+assert_no_lifecycle_commands
+
+reset_fixture
+if output=$(run_sync 2028 2031 healthy 0 0 0 74 2>&1); then
+  echo 'flock failure was accepted' >&2
+  exit 1
+else
+  status=$?
+fi
+[ "$status" -eq 74 ] || {
+  printf 'flock failure returned status %s instead of 74\n' "$status" >&2
+  exit 1
+}
+if printf '%s\n' "$output" | grep -q 'sync already running; skipping'; then
+  echo 'flock failure was reported as lock contention' >&2
+  exit 1
+fi
 [ ! -s "$LOG" ]
 assert_no_lifecycle_commands
 
