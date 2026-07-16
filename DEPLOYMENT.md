@@ -274,3 +274,51 @@ sudo /opt/prompts-chat/source/ops/rollback.sh "$BACKUP"
 ```
 
 Rollback restores only `/etc/nginx/sites-enabled/wucodex`, validates and reloads Nginx, then stops only Compose project `prompts-chat`. It does not remove the database volume, images, networks, or any other Compose project.
+
+## 8. Daily add-only prompt sync
+
+The optional host timer imports only upstream slugs that are not already in the local `prompts` table. Existing prompt rows, prompt versions, and prompt-tag relations are skipped. The seed may reuse or refresh shared categories, tags, and unclaimed import-managed author records.
+
+Install and enable the timer:
+
+```sh
+sudo install -o root -g root -m 0644 \
+  /opt/prompts-chat/source/ops/systemd/prompts-chat-sync.service \
+  /etc/systemd/system/prompts-chat-sync.service
+sudo install -o root -g root -m 0644 \
+  /opt/prompts-chat/source/ops/systemd/prompts-chat-sync.timer \
+  /etc/systemd/system/prompts-chat-sync.timer
+sudo systemd-analyze verify \
+  /etc/systemd/system/prompts-chat-sync.service \
+  /etc/systemd/system/prompts-chat-sync.timer
+sudo systemctl daemon-reload
+sudo systemctl enable --now prompts-chat-sync.timer
+```
+
+Inspect the schedule and recent logs:
+
+```sh
+systemctl list-timers prompts-chat-sync.timer --all
+sudo systemctl status prompts-chat-sync.timer --no-pager
+sudo journalctl -u prompts-chat-sync.service -n 100 --no-pager
+```
+
+Run one add-only sync manually:
+
+```sh
+sudo systemctl start prompts-chat-sync.service
+sudo systemctl show prompts-chat-sync.service -p Result -p ExecMainStatus
+sudo journalctl -u prompts-chat-sync.service -n 100 --no-pager
+```
+
+Disable and remove only the sync schedule:
+
+```sh
+sudo systemctl disable --now prompts-chat-sync.timer
+sudo rm -f /etc/systemd/system/prompts-chat-sync.timer
+sudo rm -f /etc/systemd/system/prompts-chat-sync.service
+sudo systemctl daemon-reload
+sudo systemctl reset-failed prompts-chat-sync.service
+```
+
+This rollback does not stop the prompts.chat Web or database containers and does not delete imported prompts or the PostgreSQL volume.
