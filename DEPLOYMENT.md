@@ -279,7 +279,7 @@ Rollback restores only `/etc/nginx/sites-enabled/wucodex`, validates and reloads
 
 The optional host timer imports only upstream slugs that are not already in the local `prompts` table. Existing prompt rows, prompt versions, and prompt-tag relations are skipped. The seed may reuse or refresh shared categories, tags, and unclaimed import-managed author records.
 
-Install and enable the timer:
+Install and enable the timer without starting it:
 
 ```sh
 sudo install -o root -g root -m 0644 \
@@ -292,8 +292,50 @@ sudo systemd-analyze verify \
   /etc/systemd/system/prompts-chat-sync.service \
   /etc/systemd/system/prompts-chat-sync.timer
 sudo systemctl daemon-reload
+sudo systemctl enable prompts-chat-sync.timer
+```
+
+Run one add-only sync manually and require a completed sync:
+
+```sh
+set -eu
+
+since=$(date --iso-8601=seconds)
+sudo systemctl start prompts-chat-sync.service
+
+condition_result=$(sudo systemctl show prompts-chat-sync.service -p ConditionResult --value)
+result=$(sudo systemctl show prompts-chat-sync.service -p Result --value)
+exec_main_code=$(sudo systemctl show prompts-chat-sync.service -p ExecMainCode --value)
+exec_main_status=$(sudo systemctl show prompts-chat-sync.service -p ExecMainStatus --value)
+
+printf 'ConditionResult=%s\n' "$condition_result"
+printf 'Result=%s\n' "$result"
+printf 'ExecMainCode=%s\n' "$exec_main_code"
+printf 'ExecMainStatus=%s\n' "$exec_main_status"
+
+[ "$condition_result" = yes ]
+[ "$result" = success ]
+[ "$exec_main_code" = exited ]
+[ "$exec_main_status" = 0 ]
+
+logs=$(sudo journalctl -u prompts-chat-sync.service --since "$since" -o cat --no-pager)
+printf '%s\n' "$logs"
+if ! grep -F 'sync complete:' >/dev/null <<EOF
+$logs
+EOF
+then
+  echo 'manual sync did not log sync complete' >&2
+  exit 1
+fi
+```
+
+Only after that validation succeeds, start the daily schedule:
+
+```sh
 sudo systemctl enable --now prompts-chat-sync.timer
 ```
+
+The final `enable --now` is idempotent because the timer is already enabled. The timer has `Persistent=true`, so its first start may execute one catch-up run. That start happens only after the controlled manual validation above, and the add-only sync is idempotent.
 
 Inspect the schedule and recent logs:
 
@@ -303,22 +345,33 @@ sudo systemctl status prompts-chat-sync.timer --no-pager
 sudo journalctl -u prompts-chat-sync.service -n 100 --no-pager
 ```
 
-Run one add-only sync manually:
-
-```sh
-sudo systemctl start prompts-chat-sync.service
-sudo systemctl show prompts-chat-sync.service -p Result -p ExecMainStatus
-sudo journalctl -u prompts-chat-sync.service -n 100 --no-pager
-```
-
 Disable and remove only the sync schedule:
 
 ```sh
+set -eu
+
 sudo systemctl disable --now prompts-chat-sync.timer
+while sudo systemctl is-active --quiet prompts-chat-sync.service; do
+  echo 'waiting for the current prompt sync to finish' >&2
+  sleep 5
+done
+sudo systemctl reset-failed prompts-chat-sync.service || true
 sudo rm -f /etc/systemd/system/prompts-chat-sync.timer
 sudo rm -f /etc/systemd/system/prompts-chat-sync.service
 sudo systemctl daemon-reload
-sudo systemctl reset-failed prompts-chat-sync.service
+
+if systemctl is-active --quiet prompts-chat-sync.service; then
+  echo 'prompt sync service is still active after rollback' >&2
+  exit 1
+fi
+
+timers=$(systemctl list-timers prompts-chat-sync.timer --all --no-legend)
+case "$timers" in
+  *prompts-chat-sync.timer*)
+    echo 'prompt sync timer is still listed after rollback' >&2
+    exit 1
+    ;;
+esac
 ```
 
-This rollback does not stop the prompts.chat Web or database containers and does not delete imported prompts or the PostgreSQL volume.
+Waiting for the active oneshot to finish avoids interrupting the seed, which is not wrapped in one overall transaction. This rollback does not stop the prompts.chat Web or database containers and does not delete imported prompts or the PostgreSQL volume.
