@@ -315,7 +315,7 @@ printf 'ExecMainStatus=%s\n' "$exec_main_status"
 
 [ "$condition_result" = yes ]
 [ "$result" = success ]
-[ "$exec_main_code" = exited ]
+[ "$exec_main_code" = 1 ]
 [ "$exec_main_status" = 0 ]
 
 logs=$(sudo journalctl -u prompts-chat-sync.service --since "$since" -o cat --no-pager)
@@ -328,6 +328,8 @@ then
   exit 1
 fi
 ```
+
+`ExecMainCode=1` is systemd's numeric representation of `CLD_EXITED`, the normal exit type.
 
 Only after that validation succeeds, start the daily schedule:
 
@@ -351,19 +353,37 @@ Disable and remove only the sync schedule:
 set -eu
 
 sudo systemctl disable --now prompts-chat-sync.timer
-while sudo systemctl is-active --quiet prompts-chat-sync.service; do
-  echo 'waiting for the current prompt sync to finish' >&2
-  sleep 5
+while :; do
+  state=$(sudo systemctl show prompts-chat-sync.service -p ActiveState --value)
+  case "$state" in
+    activating|active|reloading|deactivating)
+      printf 'ActiveState=%s; waiting for the current prompt sync to finish\n' "$state" >&2
+      sleep 5
+      ;;
+    inactive|failed)
+      break
+      ;;
+    *)
+      printf 'unexpected prompt sync ActiveState=%s\n' "$state" >&2
+      exit 1
+      ;;
+  esac
 done
-sudo systemctl reset-failed prompts-chat-sync.service || true
+printf 'ActiveState=%s\n' "$state"
+if [ "$state" = failed ]; then
+  sudo systemctl reset-failed prompts-chat-sync.service
+fi
+
 sudo rm -f /etc/systemd/system/prompts-chat-sync.timer
 sudo rm -f /etc/systemd/system/prompts-chat-sync.service
 sudo systemctl daemon-reload
 
-if systemctl is-active --quiet prompts-chat-sync.service; then
-  echo 'prompt sync service is still active after rollback' >&2
-  exit 1
-fi
+service_load=$(systemctl show prompts-chat-sync.service -p LoadState --value)
+timer_load=$(systemctl show prompts-chat-sync.timer -p LoadState --value)
+printf 'prompts-chat-sync.service LoadState=%s\n' "$service_load"
+printf 'prompts-chat-sync.timer LoadState=%s\n' "$timer_load"
+[ "$service_load" = not-found ]
+[ "$timer_load" = not-found ]
 
 timers=$(systemctl list-timers prompts-chat-sync.timer --all --no-legend)
 case "$timers" in
