@@ -247,4 +247,16 @@ fi
 [ ! -s "$LOG" ]
 assert_no_lifecycle_commands
 
+SERVICE="$ROOT/ops/systemd/prompts-chat-sync.service"
+TIMER="$ROOT/ops/systemd/prompts-chat-sync.timer"
+[ -f "$SERVICE" ] || { echo "missing service unit: $SERVICE" >&2; exit 1; }
+[ -f "$TIMER" ] || { echo "missing timer unit: $TIMER" >&2; exit 1; }
+grep -Fqx 'Type=oneshot' "$SERVICE"
+grep -Fqx 'ExecStart=/opt/prompts-chat/source/ops/sync-new-prompts.sh' "$SERVICE"
+grep -Fqx 'TimeoutStartSec=30min' "$SERVICE"
+grep -Fqx 'Restart=no' "$SERVICE"
+grep -Fqx 'OnCalendar=*-*-* 03:30:00 Asia/Shanghai' "$TIMER"
+grep -Fqx 'Persistent=true' "$TIMER"
+grep -Fqx 'Unit=prompts-chat-sync.service' "$TIMER"
+
 printf '%s\n' 'daily sync behavior tests: PASS'

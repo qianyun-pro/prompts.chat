@@ -1,0 +1,13 @@
+[Unit]
+Description=Import new prompts.chat prompts without overwriting local records
+Requires=docker.service
+After=docker.service
+ConditionPathExists=/opt/prompts-chat/.env.production
+ConditionPathExists=/opt/prompts-chat/source/compose.production.yml
+
+[Service]
+Type=oneshot
+ExecStart=/opt/prompts-chat/source/ops/sync-new-prompts.sh
+TimeoutStartSec=30min
+Restart=no
+UMask=0077

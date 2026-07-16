@@ -1,0 +1,10 @@
+[Unit]
+Description=Run prompts.chat add-only sync every day
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Shanghai
+Persistent=true
+Unit=prompts-chat-sync.service
+
+[Install]
+WantedBy=timers.target
