@@ -29,6 +29,47 @@ cat > "$BIN/docker" <<'EOF'
 set -eu
 printf '%s\n' "$*" >> "$FAKE_DOCKER_LOG"
 
+is_prompt_count_call() {
+  [ "$#" -eq 18 ] &&
+    [ "$1" = compose ] &&
+    [ "$2" = -p ] &&
+    [ "$3" = prompts-chat ] &&
+    [ "$4" = --env-file ] &&
+    [ -n "$5" ] &&
+    [ "$6" = -f ] &&
+    [ -n "$7" ] &&
+    [ "$8" = exec ] &&
+    [ "$9" = -T ] &&
+    [ "${10}" = db ] &&
+    [ "${11}" = psql ] &&
+    [ "${12}" = -U ] &&
+    [ "${13}" = prompts ] &&
+    [ "${14}" = -d ] &&
+    [ "${15}" = prompts ] &&
+    [ "${16}" = -tA ] &&
+    [ "${17}" = -c ] &&
+    [ "${18}" = 'SELECT count(*) FROM prompts;' ]
+}
+
+if is_prompt_count_call "$@"; then
+  index=0
+  [ ! -f "$FAKE_COUNT_STATE" ] || index=$(cat "$FAKE_COUNT_STATE")
+  if [ "$index" -eq 0 ]; then
+    if [ -f "$FAKE_SEED_STATE" ]; then
+      echo 'prompt count ran after seed without a before count' >&2
+      exit 64
+    fi
+    printf '%s\n' "$FAKE_BEFORE_COUNT"
+  elif [ "$index" -eq 1 ] && [ -f "$FAKE_SEED_STATE" ]; then
+    printf '%s\n' "$FAKE_AFTER_COUNT"
+  else
+    printf 'prompt count ran out of order at count %s\n' "$index" >&2
+    exit 64
+  fi
+  printf '%s\n' "$((index + 1))" > "$FAKE_COUNT_STATE"
+  exit 0
+fi
+
 case "$1" in
   inspect)
     printf '%s\n' "${FAKE_DB_HEALTH:-healthy}"
@@ -38,25 +79,8 @@ case "$1" in
       *" ps -q db")
         printf '%s\n' db-container-id
         ;;
-      *" exec -T db psql "*"SELECT count(*) FROM prompts;")
-        index=0
-        [ ! -f "$FAKE_COUNT_STATE" ] || index=$(cat "$FAKE_COUNT_STATE")
-        if [ "$index" -eq 0 ]; then
-          if [ -f "$FAKE_SEED_STATE" ]; then
-            echo 'prompt count ran after seed without a before count' >&2
-            exit 64
-          fi
-          printf '%s\n' "$FAKE_BEFORE_COUNT"
-        elif [ "$index" -eq 1 ] && [ -f "$FAKE_SEED_STATE" ]; then
-          printf '%s\n' "$FAKE_AFTER_COUNT"
-        else
-          printf 'prompt count ran out of order at count %s\n' "$index" >&2
-          exit 64
-        fi
-        printf '%s\n' "$((index + 1))" > "$FAKE_COUNT_STATE"
-        ;;
       *" exec -T db psql "*)
-        echo 'unexpected psql query; expected SELECT count(*) FROM prompts;' >&2
+        echo 'unexpected psql call; expected strict prompt count invocation' >&2
         exit 64
         ;;
       *" run --rm --no-deps --entrypoint npx web prisma db seed")
@@ -89,10 +113,19 @@ reset_fixture() {
 }
 
 assert_no_lifecycle_commands() {
-  if grep -Eq 'compose .* (up|restart|down)( |$)' "$LOG"; then
+  if grep -Eq "$LIFECYCLE_PATTERN" "$LOG"; then
     echo 'sync invoked a lifecycle-changing Compose command' >&2
     exit 1
   fi
+}
+
+assert_lifecycle_pattern_matches() {
+  for call in 'compose up' 'compose -f file restart db'; do
+    if ! printf '%s\n' "$call" | grep -Eq "$LIFECYCLE_PATTERN"; then
+      printf 'lifecycle pattern failed to match: %s\n' "$call" >&2
+      exit 1
+    fi
+  done
 }
 
 run_sync() {
@@ -109,6 +142,9 @@ run_sync() {
   PATH="$BIN:$PATH" \
     "$SCRIPT"
 }
+
+LIFECYCLE_PATTERN='compose( .*)? (up|restart|down)( |$)'
+assert_lifecycle_pattern_matches
 
 [ -x "$SCRIPT" ] || {
   echo "missing executable: $SCRIPT" >&2
