@@ -10,12 +10,17 @@ APP="$TMP/app"
 BIN="$TMP/bin"
 LOG="$TMP/docker.log"
 COUNT_STATE="$TMP/count-state"
+SEED_STATE="$TMP/seed-state"
 mkdir -p "$APP/source" "$BIN"
 : > "$APP/.env.production"
 : > "$APP/source/compose.production.yml"
 
 cat > "$BIN/flock" <<'EOF'
 #!/bin/sh
+if [ "$#" -ne 2 ] || [ "$1" != -n ] || [ "$2" != 9 ]; then
+  printf 'unexpected flock call: %s\n' "$*" >&2
+  exit 64
+fi
 [ "${FAKE_LOCK_BUSY:-0}" -eq 0 ]
 EOF
 
@@ -33,17 +38,35 @@ case "$1" in
       *" ps -q db")
         printf '%s\n' db-container-id
         ;;
-      *" exec -T db psql "*)
+      *" exec -T db psql "*"SELECT count(*) FROM prompts;")
         index=0
         [ ! -f "$FAKE_COUNT_STATE" ] || index=$(cat "$FAKE_COUNT_STATE")
         if [ "$index" -eq 0 ]; then
+          if [ -f "$FAKE_SEED_STATE" ]; then
+            echo 'prompt count ran after seed without a before count' >&2
+            exit 64
+          fi
           printf '%s\n' "$FAKE_BEFORE_COUNT"
-        else
+        elif [ "$index" -eq 1 ] && [ -f "$FAKE_SEED_STATE" ]; then
           printf '%s\n' "$FAKE_AFTER_COUNT"
+        else
+          printf 'prompt count ran out of order at count %s\n' "$index" >&2
+          exit 64
         fi
         printf '%s\n' "$((index + 1))" > "$FAKE_COUNT_STATE"
         ;;
+      *" exec -T db psql "*)
+        echo 'unexpected psql query; expected SELECT count(*) FROM prompts;' >&2
+        exit 64
+        ;;
       *" run --rm --no-deps --entrypoint npx web prisma db seed")
+        index=0
+        [ ! -f "$FAKE_COUNT_STATE" ] || index=$(cat "$FAKE_COUNT_STATE")
+        if [ "$index" -ne 1 ] || [ -f "$FAKE_SEED_STATE" ]; then
+          echo 'seed ran out of order or more than once' >&2
+          exit 64
+        fi
+        : > "$FAKE_SEED_STATE"
         exit "${FAKE_SEED_EXIT:-0}"
         ;;
       *)
@@ -62,7 +85,14 @@ chmod +x "$BIN/flock" "$BIN/docker"
 
 reset_fixture() {
   : > "$LOG"
-  rm -f "$COUNT_STATE"
+  rm -f "$COUNT_STATE" "$SEED_STATE"
+}
+
+assert_no_lifecycle_commands() {
+  if grep -Eq 'compose .* (up|restart|down)( |$)' "$LOG"; then
+    echo 'sync invoked a lifecycle-changing Compose command' >&2
+    exit 1
+  fi
 }
 
 run_sync() {
@@ -73,6 +103,7 @@ run_sync() {
   FAKE_SEED_EXIT=${5:-0} \
   FAKE_DOCKER_LOG="$LOG" \
   FAKE_COUNT_STATE="$COUNT_STATE" \
+  FAKE_SEED_STATE="$SEED_STATE" \
   PROMPTS_CHAT_ROOT="$APP" \
   PROMPTS_CHAT_SYNC_LOCK="$TMP/sync.lock" \
   PATH="$BIN:$PATH" \
@@ -88,10 +119,8 @@ reset_fixture
 output=$(run_sync 2028 2031 healthy 0)
 printf '%s\n' "$output" | grep -q 'sync complete: before=2028 after=2031 added=3'
 [ "$(grep -c 'run --rm --no-deps --entrypoint npx web prisma db seed' "$LOG")" -eq 1 ]
-if grep -Eq 'compose .* (up|restart|down)( |$)' "$LOG"; then
-  echo 'sync invoked a lifecycle-changing Compose command' >&2
-  exit 1
-fi
+[ "$(cat "$COUNT_STATE")" -eq 2 ]
+assert_no_lifecycle_commands
 
 reset_fixture
 if output=$(run_sync 2028 2028 unhealthy 0 2>&1); then
@@ -103,14 +132,22 @@ if grep -q 'prisma db seed' "$LOG"; then
   echo 'seed ran with an unhealthy database' >&2
   exit 1
 fi
+assert_no_lifecycle_commands
 
 reset_fixture
 if output=$(run_sync 2028 2028 healthy 0 23 2>&1); then
   echo 'seed failure was accepted' >&2
   exit 1
+else
+  status=$?
 fi
+[ "$status" -eq 23 ] || {
+  printf 'seed failure returned status %s instead of 23\n' "$status" >&2
+  exit 1
+}
 [ "$(grep -c 'run --rm --no-deps --entrypoint npx web prisma db seed' "$LOG")" -eq 1 ]
 [ "$(cat "$COUNT_STATE")" -eq 1 ]
+assert_no_lifecycle_commands
 
 reset_fixture
 if output=$(run_sync 2028 2027 healthy 0 2>&1); then
@@ -118,10 +155,13 @@ if output=$(run_sync 2028 2027 healthy 0 2>&1); then
   exit 1
 fi
 printf '%s\n' "$output" | grep -q 'prompt count decreased: before=2028 after=2027'
+[ "$(cat "$COUNT_STATE")" -eq 2 ]
+assert_no_lifecycle_commands
 
 reset_fixture
 output=$(run_sync 2028 2031 healthy 1)
 printf '%s\n' "$output" | grep -q 'sync already running; skipping'
 [ ! -s "$LOG" ]
+assert_no_lifecycle_commands
 
 printf '%s\n' 'daily sync behavior tests: PASS'
